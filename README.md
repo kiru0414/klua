@@ -285,6 +285,7 @@ tracking/lifecycle release are implemented:
 - `klua cleanup` no longer deletes non-latest versions blindly: it protects
   versions currently active via `~/.local/bin` symlinks and versions pinned in
   `packages.lock.yaml`, while still removing genuinely old unprotected ones.
+- klua registry update. It about a total of 200(1chara)*25(ex:a-z,_)
 
 
 See `AGENTS.md` for the full roadmap.
