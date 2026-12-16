@@ -65,11 +65,10 @@ curl -fsSL https://raw.githubusercontent.com/kiru0414/klua/main/install.sh | bas
 
 ## Status
 
-Milestones 1, 2 and 3 plus the v0.4.0 safety release, the v0.5.0
-resolution/verification release, the v0.6.0 delegation/reproducibility
-release, the v0.7.0 performance/resilience release, the v0.8.0 safety and
-preview release, the v0.9.0 version-selection release, the v0.9.1
-tracking/lifecycle release and Milestone 4 are implemented:
+Current release: **v1.0.0 (Milestone 4+)**.
+
+Milestones 1–4 are implemented, alongside the historical v0.4.0–v0.9.1
+releases:
 
 **Milestone 1 — core skeleton**
 
@@ -132,8 +131,11 @@ tracking/lifecycle release and Milestone 4 are implemented:
   arm64) and macOS binaries (x86_64 + arm64) on `v*` tags and attaches
   them to the GitHub release.
 
-**Milestone 4 — safe mutations, shell integration & ecosystem tooling**
+**v1.0.0 — Milestone 4+: safe mutations, shell integration & ecosystem tooling**
 
+- Ships as a single stripped binary of roughly **1.12 MB** on Linux x86_64,
+  with native code limited to OS and protocol primitives and business logic
+  in embedded Lua.
 - Native RAII `flock` on `~/.cache/klua/klua.lock` wraps every mutating
   command; nested dependency installs reuse the lock and blocked commands
   print `Waiting for lock...`.

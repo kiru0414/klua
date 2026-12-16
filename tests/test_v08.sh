@@ -247,7 +247,7 @@ export PATH="$BIN:$PATH"
 # --- CLI surface -------------------------------------------------------------
 run --version
 check "--version exits 0" 0 $?
-expect_output "version is 0.9.1" "klua 0.9.1"
+expect_output "version is 1.0.0" "klua 1.0.0"
 
 run install --help
 expect_output "install help lists --yes" "--yes"

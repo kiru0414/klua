@@ -326,7 +326,7 @@ export PATH="$HOME/.local/bin:$PATH"
 # --- version and API surface -------------------------------------------------
 run --version
 check "--version exits 0" 0 $?
-expect_output "version is 0.9.1" "klua 0.9.1"
+expect_output "version is 1.0.0" "klua 1.0.0"
 
 # --- parallel shard fetching (bounded worker pool) ---------------------------
 rm -f "$PEAK"

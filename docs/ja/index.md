@@ -37,7 +37,9 @@ curl -fsSL https://raw.githubusercontent.com/kiru0414/klua/main/install.sh | bas
 
 ## ステータス
 
-マイルストーン 1、2、3、4 に加え、v0.4.0 の安全性リリース、v0.5.0 の解決／検証リリース、v0.6.0 の委譲／再現性リリース、v0.7.0 のパフォーマンス／耐障害性リリース、v0.8.0 の安全性とプレビューのリリース、v0.9.0 のバージョン選択リリース、v0.9.1 の追跡／ライフサイクルリリースが実装済みです：
+現在のリリース: **v1.0.0（マイルストーン 4+）**。
+
+マイルストーン 1〜4 が実装済みで、v0.4.0〜v0.9.1 の履歴リリースも含まれます：
 
 **マイルストーン 1 — コアスケルトン**
 
@@ -67,8 +69,9 @@ curl -fsSL https://raw.githubusercontent.com/kiru0414/klua/main/install.sh | bas
 - 公式レジストリの既定値: `https://raw.githubusercontent.com/kiru0414/klua-registry/main`（githubusercontent.com）。シャードの雛形は `registry-template/v1/` にあります。`v1/` の内容を `klua-registry` リポジトリの**ルート**にコピーしてください（`registry-template/` のラッパーではありません）。
 - `.github/workflows/release.yml` は `v*` タグで静的 Linux バイナリ（x86_64 + arm64）と macOS バイナリ（x86_64 + arm64）をビルドし、GitHub リリースに添付します。
 
-**マイルストーン 4 — 安全な変更、シェル統合、エコシステムツール**
+**v1.0.0 — マイルストーン 4+：安全な変更、シェル統合、エコシステムツール**
 
+- Linux x86_64 で約 **1.12 MB** の単一ストリップ済みバイナリとして提供されます。ネイティブ層は OS／プロトコルのプリミティブに限定し、ビジネスロジックは埋め込み Lua が担当します。
 - `~/.cache/klua/klua.lock` に対するネイティブ RAII `flock` がすべての変更コマンドを包みます。依存関係のインストールは同じロックを再利用し、待機時は `Waiting for lock...` を表示します。
 - `klua pin` / `klua unpin` は `packages.yaml` に `pin: true` を保存し、`klua rollback` は `~/.local/share/klua/history.yaml` の直前のスナップショットを復元します。
 - HTTP は `HTTPS_PROXY` / `HTTP_PROXY` / `NO_PROXY` に対応し、一時的な失敗を指数バックオフで 3 回再試行します。トークンは `GITHUB_TOKEN` / `GITLAB_TOKEN`、`gh auth token` / `glab auth token`、SSH／git 認証情報の順で解決します。

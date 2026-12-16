@@ -18,7 +18,7 @@ your custom code before restoring the embedded baseline.
 Static Linux binaries (x86_64, arm64) and macOS binaries are attached to
 every `v*` release:
 
-[v0.9.1](https://github.com/kiru0414/klua/releases/download/v0.9.1/klua-v0.9.1-linux-x86_64.tar.gz)
+[v1.0.0](https://github.com/kiru0414/klua/releases/download/v1.0.0/klua-v1.0.0-linux-x86_64.tar.gz)
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/kiru0414/klua/main/install.sh | bash

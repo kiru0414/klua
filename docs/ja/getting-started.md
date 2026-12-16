@@ -12,7 +12,7 @@ klua は自己修復型のパッケージマネージャーです。C++20 コア
 
 すべての `v*` リリースには、静的リンクされた Linux バイナリ（x86_64、arm64）と macOS バイナリが添付されています:
 
-[v0.9.1](https://github.com/kiru0414/klua/releases/download/v0.9.1/klua-v0.9.1-linux-x86_64.tar.gz)
+[v1.0.0](https://github.com/kiru0414/klua/releases/download/v1.0.0/klua-v1.0.0-linux-x86_64.tar.gz)
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/kiru0414/klua/main/install.sh | bash

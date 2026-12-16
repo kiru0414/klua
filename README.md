@@ -19,13 +19,17 @@ curl -fsSL https://raw.githubusercontent.com/kiru0414/klua/main/install.sh | bas
 
 ## Documentation
 
-- [Getting started](docs/getting-started.md) — installation, XDG paths, CLI, self-healing
-- [klua.yaml manifests](docs/klua-yaml.md) — assets, bins, configs, build.steps
-- [Lua API reference](docs/lua-api.md) — native primitives, hooks, recipes
+- [Getting started](docs/getting-started.md) — installation, XDG paths, CLI, shell integration, self-healing
+- [klua.yaml manifests](docs/klua-yaml.md) — assets, bins, configs, depends, hooks, services, build.steps
+- [Lua API reference](docs/lua-api.md) — native primitives, locking, dependency resolver, hooks, recipes
 - [Taps & registry](docs/taps-and-registry.md) — alias sharding, hosting a tap, contributing aliases
 
 ## Design philosophy
 
+- **Compact single binary.** Native C++20 is limited to OS and protocol
+  primitives, so the stripped Linux x86_64 release is roughly **1.12 MB**.
+  Resolution, shell integration, bundle verification and OSV payloads run
+  from embedded Lua.
 - **Isolated store.** Every version is extracted intact under
   `~/.local/share/klua/store/<provider>/<user>/<repo>/<version>/`;
   `~/.local/bin` holds only symlinks to the chosen binaries.
@@ -62,11 +66,10 @@ curl -fsSL https://raw.githubusercontent.com/kiru0414/klua/main/install.sh | bas
 
 ## Status
 
-Milestones 1, 2 and 3 plus the v0.4.0 safety release, the v0.5.0
-resolution/verification release, the v0.6.0 delegation/reproducibility
-release, the v0.7.0 performance/resilience release, the v0.8.0 safety and
-preview release, the v0.9.0 version-selection release, the v0.9.1
-tracking/lifecycle release and Milestone 4 are implemented:
+Current release: **v1.0.0 (Milestone 4+)**.
+
+Milestones 1–4 are implemented, alongside the historical v0.4.0–v0.9.1
+releases:
 
 **Milestone 1 — core skeleton**
 
@@ -129,8 +132,12 @@ tracking/lifecycle release and Milestone 4 are implemented:
   arm64) and macOS binaries (x86_64 + arm64) on `v*` tags and attaches
   them to the GitHub release.
 
-**Milestone 4 — safe mutations, shell integration & ecosystem tooling**
+**v1.0.0 — Milestone 4+: safe mutations, shell integration & ecosystem tooling**
 
+- Ships as a single stripped binary of roughly **1.12 MB** on Linux x86_64.
+  The native layer stays limited to OS primitives (flock, atomic rename,
+  chmod, HTTP/TLS, YAML, CLI) while SemVer resolution, completion, hooks,
+  bundle verification and OSV payloads live in embedded Lua.
 - Native RAII `flock` on `~/.cache/klua/klua.lock` wraps every mutating
   command. Nested dependency installs reuse the same lock, and a blocked
   command prints `Waiting for lock...` instead of racing another klua.

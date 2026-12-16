@@ -25,7 +25,7 @@ klua でカスタマイズできるものはすべて `~/.config/klua/init.lua` 
 
 | 名前 | 型 | 意味 |
 | ---- | ---- | ------- |
-| `klua.version` | string | klua のバージョン（例: `"0.9.1"`） |
+| `klua.version` | string | klua のバージョン（例: `"1.0.0"`） |
 | `klua.paths` | table | `config`, `store`, `bin`, `cache`, `shards`, `init`, `packages`, `lock`, `taps`, `history`, `lock_guard`（絶対パスの文字列） |
 | `klua.providers` | table | スキーム -> `function(rest, target)` |
 | `klua.commands` | table | コマンド名 -> `function(args)`（終了コードを返す） |
