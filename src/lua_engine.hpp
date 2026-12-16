@@ -18,6 +18,8 @@ struct CliFlags {
     bool latest = false;    // --latest: run the newest release
     bool upgrade = false;   // --upgrade: refresh before running
     bool dry_run = false;   // --dry-run: preview without writing state
+    bool purge = false;     // --purge: remove modified configs and stale state
+    bool force = false;     // --force: override format/conflict guardrails
 };
 
 // Owns the Lua 5.4 state and implements the self-healing startup sequence:

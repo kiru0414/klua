@@ -51,10 +51,12 @@ primitives below.
 | Name | Type | Meaning |
 | ---- | ---- | ------- |
 | `klua.version` | string | klua version, e.g. `"0.9.1"` |
-| `klua.paths` | table | `config`, `store`, `bin`, `cache`, `shards`, `init`, `packages`, `lock`, `taps` (absolute path strings) |
+| `klua.paths` | table | `config`, `store`, `bin`, `cache`, `shards`, `init`, `packages`, `lock`, `taps`, `history`, `lock_guard` (absolute path strings) |
 | `klua.providers` | table | scheme -> `function(rest, target)` |
 | `klua.commands` | table | command name -> `function(args)` returning an exit code |
 | `klua.install_opts` | table | install-time flags: `force` (override link guards), `link` (`false` = store-only install), `as` (primary link name from `--as`) |
+| `klua.dependencies` | table | `resolve(manifest, options)`, `satisfies(version, constraint)`, `parse(entry)`, `compare(a, b)` |
+| `klua.osv_api` | string | OSV API base used by `klua audit` (default `https://api.osv.dev/v1`) |
 | `klua.registries` | array | registry base URLs for alias sharding (defaults to the official registry) |
 | `klua.shard_ttl` | number | registry shard cache lifetime in seconds (default `3600`); `0` disables reuse |
 | `klua.cli_flags` | table | `no_cache`, `skip_checksum`, `locked`, `lock`, `yes`, `latest`, `upgrade`, `dry_run`, published from CLI switches before dispatch |
@@ -92,7 +94,24 @@ Custom hosts only receive tokens on API-looking paths (`/api/...` or
 klua.info("message")    -- stdout, plain
 klua.warn("message")    -- stderr, "warning: " prefix
 klua.error("message")   -- stderr, "error: " prefix
+klua.warn_exact("...")  -- stderr verbatim, no prefix (guardrail messages)
 ```
+
+## Locking and atomic mutations
+
+```lua
+local code = klua.with_lock(function()
+    -- state-changing work
+    return 0
+end)
+```
+
+`klua.with_lock` takes an RAII `flock` on `klua.paths.lock_guard` for the
+duration of the callback and returns its integer result. Nested calls are
+no-ops, so dependency installs do not deadlock. The C++ command dispatcher
+wraps every mutating command in this helper; read-only commands stay
+unlocked. When the lock is held elsewhere, klua prints `Waiting for lock...`
+before blocking.
 
 ## Filesystem primitives
 
@@ -106,6 +125,9 @@ klua.error("message")   -- stderr, "error: " prefix
 | `klua.mkdir(path)` | bool | recursive |
 | `klua.copy(src, dest)` | ok, err | byte-for-byte, creates parent dirs, overwrites |
 | `klua.remove(path)` | ok, err | recursive; missing path is a no-op |
+| `klua.rename(src, dest)` | ok, err | atomic same-filesystem rename; creates parent dirs |
+| `klua.temp_path_near(path, suffix)` | string | unique staging path beside `path` for atomic replacement |
+| `klua.exe_path()` | string | absolute path of the running binary (`/proc/self/exe` / `_NSGetExecutablePath`) |
 | `klua.list_dir(path)` | array | entries `{name=, path=, is_dir=}`, sorted; empty when missing |
 | `klua.find_executables(dir)` | array | recursive; ELF/Mach-O magic or any exec bit; skips `.sha256 .sha256sum .sig .asc .md .txt .json .yaml .yml .pem .pub .html`; sorted |
 | `klua.symlink(target, link)` | ok, err | POSIX symlink; replaces existing entries incl. dangling links; creates parent dirs |
@@ -161,6 +183,10 @@ Custom handlers should honor the same flag when adding mutating actions.
 local body, status, err = klua.http_get("https://api.github.com/...")
 -- err ~= nil  -> transport failure (status 0, body "")
 -- err == nil  -> status is the HTTP code; body is the response text
+
+local body, status, err = klua.http_post(
+    "https://api.osv.dev/v1/querybatch", json_payload, "application/json")
+-- same contract as http_get; used by klua audit
 
 local location, status, err = klua.http_head_redirect(
     "https://github.com/user/repo/releases/latest")
@@ -392,6 +418,30 @@ local p = klua.platform()   -- { os = "linux"|"macos", arch = "x86_64"|"arm64" }
 ```
 
 Compile-time identification, used for asset scoring.
+
+## Dependency resolver
+
+```lua
+local result, err = klua.dependencies.resolve(manifest, {
+    versions = {                      -- optional injected candidates for tests
+        ["gh:user/a"] = { "1.0.0", "1.2.0", "2.0.0" },
+    },
+})
+-- result.order       -> dependency-first install order
+-- result.selected    -> target -> chosen version
+-- result.system      -> system package names
+-- result.constraints -> target -> { constraints }
+
+klua.dependencies.satisfies("1.2.3", "^1.0.0")  -- true
+klua.dependencies.parse("gh:user/a@1.2.3")
+klua.dependencies.compare("1.2.0", "1.0.0")     -- > 0
+```
+
+The resolver follows transitive `depends:`, combines `^`, `~`, `>=`, `<=`,
+`=` and exact-tag constraints, selects the newest compatible installed or
+release version greedily, detects cycles, and topologically orders the result.
+Bare dependency names remain system packages; klua package dependencies must
+use an explicit scheme such as `gh:` or `gl:`.
 
 ## Providers
 

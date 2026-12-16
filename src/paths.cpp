@@ -76,6 +76,14 @@ fs::path taps_file() {
     return config_dir() / "taps.yaml";
 }
 
+fs::path process_lock_file() {
+    return cache_dir() / "klua.lock";
+}
+
+fs::path history_file() {
+    return store_dir().parent_path() / "history.yaml";
+}
+
 bool ensure_dir(const fs::path& dir) {
     if (dir.empty()) {
         return false;

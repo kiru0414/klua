@@ -36,10 +36,20 @@ klua init-manifest --force    # overwrite
 すべてのフィールドは省略可能です。未知のフィールドは無視されます。
 
 ```yaml
-depends:                     # system packages (batched) or other targets
+depends:                     # system packages (batched) or scheme-qualified targets
   - git
   - sys:curl
   - gh:jqlang/jq
+
+env:                         # `klua env` が出力するスコープ付き変数
+  TOOL_HOME: "${KLUA_PKG_DIR}"
+
+services:                    # systemd ユーザーユニット / macOS LaunchAgents
+  - name: mytoold
+    exec: "${KLUA_PKG_DIR}/mytoold"
+
+hooks:                       # ライフサイクルコマンド
+  post_install: "mytool --init"
 
 assets:                      # list of glob patterns
   - "mytool-*-linux-*.tar.gz"
@@ -118,6 +128,9 @@ configs:
 - `dest` の末尾が `/` の場合は「このディレクトリにコピーする」という意味です（ソースのベースネームが追加されます）。
 - 親ディレクトリは作成され、既存のファイルは上書きされます。
 - `src` が存在しない場合はインストールが失敗します。
+- 書き込んだ各 `dest` の SHA-256 は `packages.lock.yaml` に記録されます。
+  ダイジェストと一致しない場合はローカル変更とみなされ、`--force` または
+  `--purge` がない限りスキップされます。
 
 <a id="depends"></a>
 ## depends（依存関係）
@@ -129,15 +142,19 @@ depends:
   - git
   - sys:curl,wget
   - brew:jq
-  - target: gh:jqlang/jq    # non-system target, installed via its own provider
-  - system:                 # grouped form is also supported
+  - target: gh:jqlang/jq    # スキーム付きターゲット（プロバイダー経由でインストール）
+    version: ">=1.7.0"      # ^1.2.3、~1.2.3、<=、=、完全一致タグ
+    depends:                # ネストした依存も推移的に解決されます
+      - gh:user/helper
+  - system:                 # グループ形式も利用できます
       - ca-certificates
       - openssl
 ```
 
 - キューに入れる前に、検出されたマネージャーでパッケージの状態が確認されるため、インストール済みのパッケージは報告されてスキップされます。
 - マニフェストとコマンドラインにわたる不足パッケージはすべて、`klua` の 1 回の実行につき 1 回、まとめてインストールされます。ソースビルドの場合、最初の `build.steps` コマンドが実行される前にこのバッチがフラッシュされます。
-- 非システムのターゲット（例: `gh:user/repo` や単独のエイリアス）は通常のプロバイダーを通じてインストールされ、実行ごとに重複排除されます。
+- スキーム付きターゲット（例: `gh:user/repo`）は Lua 依存リゾルバーが処理します。推移的な `depends:` を辿り、制約（`^`、`~`、`>=`、`<=`、`=`、完全一致タグ）を組み合わせ、互換バージョンを貪欲に選択し、依存関係をトポロジカルソートし、循環をインストール前に報告します。依存としてのみ入ったパッケージは `auto_installed: true` となり、`klua autoremove` の対象になります。
+- スキームのない裸の名前は、従来どおりシステムパッケージマネージャーに委譲されます。
 - `klua.system.manager`、`klua.system.status(pkg)`、`klua.system.install(pkgs)` で `init.lua` 内の検出とコマンドを上書きできます。詳細は [lua-api.md](lua-api.md#system-package-delegation) を参照してください。
 - システムパッケージのインストールが失敗すると全体のインストールも失敗します。システムパッケージは `packages.lock.yaml` には記録されませんが、v0.9.1 以降は軽量な `sys/<manager>/<pkg>` ストアマーカーとして追跡され、`klua list` に `sys:ffmpeg (apt)` と表示されます。`klua remove sys:ffmpeg` でそのマネージャー経由でアンインストールできます。
 
@@ -163,6 +180,60 @@ bins:
 5. バイナリはバージョン `source`（または固定タグ）としてストアにコピーされ、chmod されてシンボリックリンクが作成されます。`configs` は通常どおり適用されます。
 
 ミラーやローカルでのテスト向けに、クローン URL のベースを（`init.lua` の `klua.github_clone` / `klua.gitlab_clone` で）上書きできます。
+
+## hooks（ライフサイクル）
+
+ライフサイクルコマンドは `KLUA_PKG_DIR` と `KLUA_PKG_VERSION` を環境変数として
+受け取り、ストアディレクトリを作業ディレクトリとして実行されます:
+
+```yaml
+hooks:
+  pre_install: "test -d \"$HOME/.config/mytool\" || mkdir -p \"$HOME/.config/mytool\""
+  post_install: "mytool --init"
+  pre_remove: "mytool --flush"
+  post_remove: "rm -rf \"$HOME/.cache/mytool\""
+```
+
+リモートのフックは表示され、実行前に `--yes` または `--force` による承認が必要です。
+非英語または想定外の形式のフックは標準のガードレール警告とともにスキップされます。
+
+## env（スコープ付き環境変数）
+
+`env:` は `klua env` が出力し、`klua hook` が読み込む変数を宣言します:
+
+```yaml
+env:
+  TOOL_HOME: "${KLUA_PKG_DIR}"
+  TOOL_CONFIG: "~/.config/tool"
+```
+
+`${KLUA_PKG_DIR}` は有効なストアディレクトリに、`~` は `$HOME` に展開されます。
+`eval "$(klua env)"` は値を export し、変数名を `KLUA_ENV_VARS` に記録するため、
+プロジェクトを離れるときに正確にそれらだけを unset できます。
+
+## services（ユーザーサービス）
+
+`services:` は常駐するユーザーサービスを宣言します。Linux では
+`~/.config/systemd/user/klua-<target>-<name>.service`、macOS では
+`~/Library/LaunchAgents/klua-<target>-<name>.plist` を使用します。
+
+```yaml
+services:
+  - name: mytoold
+    exec: "${KLUA_PKG_DIR}/mytoold"
+    args: ["--foreground"]
+    description: "mytool background daemon"
+```
+
+```sh
+klua services enable gh:user/mytool
+klua services start gh:user/mytool
+klua services list
+```
+
+文字列だけのエントリ（`services: [mytoold]`）は、同名の既存ユニットまたはラベルに
+ライフサイクル操作を転送します。リモートの `exec` には `--yes` または `--force`
+による確認が必要です。
 
 ## 完全な例
 

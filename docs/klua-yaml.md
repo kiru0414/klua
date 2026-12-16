@@ -68,10 +68,20 @@ klua init-manifest --force    # overwrite
 All fields are optional. Unknown fields are ignored.
 
 ```yaml
-depends:                     # system packages (batched) or other targets
+depends:                     # system packages (batched) or scheme-qualified targets
   - git
   - sys:curl
   - gh:jqlang/jq
+
+env:                         # scoped exports used by `klua env`
+  TOOL_HOME: "${KLUA_PKG_DIR}"
+
+services:                    # systemd user units / macOS LaunchAgents
+  - name: mytoold
+    exec: "${KLUA_PKG_DIR}/mytoold"
+
+hooks:                       # lifecycle commands
+  post_install: "mytool --init"
 
 assets:                      # list of glob patterns
   - "mytool-*-linux-*.tar.gz"
@@ -182,6 +192,10 @@ configs:
   basename is appended).
 - Parent directories are created; existing files are overwritten.
 - A missing `src` fails the install.
+- The SHA-256 of every written destination is stored in
+  `packages.lock.yaml`. If a destination no longer matches that digest,
+  klua treats it as locally modified and skips it unless `--force` or
+  `--purge` is given.
 
 ## depends
 
@@ -194,7 +208,10 @@ depends:
   - git
   - sys:curl,wget
   - brew:jq
-  - target: gh:jqlang/jq    # non-system target, installed via its own provider
+  - target: gh:jqlang/jq    # scheme-qualified target, installed via its provider
+    version: ">=1.7.0"      # ^1.2.3, ~1.2.3, <=, =, or an exact tag
+    depends:                # nested dependencies are resolved transitively
+      - gh:user/helper
   - system:                 # grouped form is also supported
       - ca-certificates
       - openssl
@@ -205,8 +222,14 @@ depends:
 - All missing packages across the manifest and the command line are installed
   together, once per `klua` invocation. For source builds the batch is flushed
   before the first `build.steps` command runs.
-- Non-system targets (for example `gh:user/repo` or a bare alias) are installed
-  through their normal providers and deduplicated per invocation.
+- Scheme-qualified targets (for example `gh:user/repo`) are resolved by the
+  Lua dependency resolver: transitive `depends:` are followed, constraints
+  (`^`, `~`, `>=`, `<=`, `=`, exact tags) are combined, compatible versions are
+  selected greedily, dependencies are topologically ordered and cycles are
+  reported before anything is installed. Packages installed only as a
+  dependency are marked `auto_installed: true` for `klua autoremove`.
+- Bare names without a scheme are delegated to the system package manager,
+  preserving the pre-resolver behavior.
 - `klua.system.manager`, `klua.system.status(pkg)` and
   `klua.system.install(pkgs)` can override detection and commands in
   `init.lua`; see [lua-api.md](lua-api.md#system-package-delegation).
@@ -245,6 +268,62 @@ Mechanics:
 
 The clone URL base is overridable (`klua.github_clone` / `klua.gitlab_clone`
 in `init.lua`) for mirrors and local testing.
+
+## hooks
+
+Lifecycle commands run with `KLUA_PKG_DIR` and `KLUA_PKG_VERSION` exported,
+using the store directory as the working directory:
+
+```yaml
+hooks:
+  pre_install: "test -d \"$HOME/.config/mytool\" || mkdir -p \"$HOME/.config/mytool\""
+  post_install: "mytool --init"
+  pre_remove: "mytool --flush"
+  post_remove: "rm -rf \"$HOME/.cache/mytool\""
+```
+
+Remote hooks are printed and require interactive confirmation, `--yes` or
+`--force` before they run. Hooks that are non-English or have an unexpected
+format are skipped with the standard guardrail warning.
+
+## env
+
+`env:` declares scoped variables printed by `klua env` and loaded by
+`klua hook`:
+
+```yaml
+env:
+  TOOL_HOME: "${KLUA_PKG_DIR}"
+  TOOL_CONFIG: "~/.config/tool"
+```
+
+`${KLUA_PKG_DIR}` expands to the active store directory and `~` expands to
+`$HOME`. `eval "$(klua env)"` exports the values and records the names in
+`KLUA_ENV_VARS`, so leaving the project can unset exactly those variables.
+
+## services
+
+`services:` declares long-running user services. Linux uses
+`~/.config/systemd/user/klua-<target>-<name>.service`; macOS uses
+`~/Library/LaunchAgents/klua-<target>-<name>.plist`.
+
+```yaml
+services:
+  - name: mytoold
+    exec: "${KLUA_PKG_DIR}/mytoold"
+    args: ["--foreground"]
+    description: "mytool background daemon"
+```
+
+```sh
+klua services enable gh:user/mytool
+klua services start gh:user/mytool
+klua services list
+```
+
+A bare string entry (`services: [mytoold]`) forwards lifecycle actions to an
+existing unit or label of that name. Remote `exec` values require `--yes` or
+`--force` confirmation.
 
 ## Complete examples
 

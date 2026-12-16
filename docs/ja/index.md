@@ -37,7 +37,7 @@ curl -fsSL https://raw.githubusercontent.com/kiru0414/klua/main/install.sh | bas
 
 ## ステータス
 
-マイルストーン 1、2、3 に加え、v0.4.0 の安全性リリース、v0.5.0 の解決／検証リリース、v0.6.0 の委譲／再現性リリース、v0.7.0 のパフォーマンス／耐障害性リリース、v0.8.0 の安全性とプレビューのリリース、v0.9.0 のバージョン選択リリース、v0.9.1 の追跡／ライフサイクルリリースが実装済みです：
+マイルストーン 1、2、3、4 に加え、v0.4.0 の安全性リリース、v0.5.0 の解決／検証リリース、v0.6.0 の委譲／再現性リリース、v0.7.0 のパフォーマンス／耐障害性リリース、v0.8.0 の安全性とプレビューのリリース、v0.9.0 のバージョン選択リリース、v0.9.1 の追跡／ライフサイクルリリースが実装済みです：
 
 **マイルストーン 1 — コアスケルトン**
 
@@ -66,6 +66,17 @@ curl -fsSL https://raw.githubusercontent.com/kiru0414/klua/main/install.sh | bas
 - `klua init-manifest [--force]` は雛形の `klua.yaml` を生成します。
 - 公式レジストリの既定値: `https://raw.githubusercontent.com/kiru0414/klua-registry/main`（githubusercontent.com）。シャードの雛形は `registry-template/v1/` にあります。`v1/` の内容を `klua-registry` リポジトリの**ルート**にコピーしてください（`registry-template/` のラッパーではありません）。
 - `.github/workflows/release.yml` は `v*` タグで静的 Linux バイナリ（x86_64 + arm64）と macOS バイナリ（x86_64 + arm64）をビルドし、GitHub リリースに添付します。
+
+**マイルストーン 4 — 安全な変更、シェル統合、エコシステムツール**
+
+- `~/.cache/klua/klua.lock` に対するネイティブ RAII `flock` がすべての変更コマンドを包みます。依存関係のインストールは同じロックを再利用し、待機時は `Waiting for lock...` を表示します。
+- `klua pin` / `klua unpin` は `packages.yaml` に `pin: true` を保存し、`klua rollback` は `~/.local/share/klua/history.yaml` の直前のスナップショットを復元します。
+- HTTP は `HTTPS_PROXY` / `HTTP_PROXY` / `NO_PROXY` に対応し、一時的な失敗を指数バックオフで 3 回再試行します。トークンは `GITHUB_TOKEN` / `GITLAB_TOKEN`、`gh auth token` / `glab auth token`、SSH／git 認証情報の順で解決します。
+- `klua completion <bash|zsh|fish>`、`klua hook <shell>`、`klua env` は動的な補完と、`.klua-version` および最も近い親の `klua.yaml` に基づくスコープ付き環境変数を提供します。
+- Lua リゾルバーは `^`、`~`、`>=`、`<=`、`=`、完全一致タグ、推移的依存、循環検出、貪欲なバージョン選択に対応します。ライフサイクルフックには `KLUA_PKG_DIR` / `KLUA_PKG_VERSION` が渡され、リモートフックには `--yes` または `--force` が必要です。
+- 設定ファイルのダイジェストは `packages.lock.yaml` に記録され、変更済みの設定は `--force` / `--purge` がない限りスキップされます。リゾルバーが入れたパッケージは `auto_installed` として `klua autoremove` の対象になります。
+- `klua self-update`、`klua export` / `klua import`、`klua services`、`klua audit` は、バイナリの安全な置換、オフライン検証バンドル、ユーザーサービス、OSV 脆弱性チェックを提供します。
+- 非英語または想定外の形式は正確な警告とともにスキップされ、`--force` でのみ上書きできます。
 
 **v0.4.0 — 競合の安全性、分離実行、管理**
 
@@ -138,6 +149,7 @@ bash tests/test_v05.sh          # offline: API-free GitHub, shard cache, SHA-256
 bash tests/test_v06.sh          # offline: sys batching, tokens, lockfiles
 bash tests/test_v07.sh          # offline: parallel batches, 3-tier fallback, TOFU, verify
 bash tests/test_v08.sh          # offline: approvals, pruning, run refresh, outdated, dry-run
+bash tests/test_milestone4.sh   # offline: locks, pins, shell integration, bundles, services, audit
 bash tests/test_v091.sh         # offline: sys tracking, API-free versions, snapshots, cleanup
 ```
 

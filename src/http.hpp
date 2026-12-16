@@ -34,6 +34,11 @@ struct DownloadResult {
 // so tokens never leak to release CDNs or presigned S3 URLs.
 Response get(const std::string& url);
 
+// POST a UTF-8 body with an explicit Content-Type. Used by the Lua-driven
+// OSV batch audit; redirects are not followed for POST requests.
+Response post(const std::string& url, const std::string& body,
+              const std::string& content_type);
+
 // Bounded parallel GET (at most 8 workers). Results are returned in input
 // order; each request creates its own httplib::Client for thread safety.
 std::vector<Response> get_batch(const std::vector<std::string>& urls);

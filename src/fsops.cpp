@@ -2,9 +2,17 @@
 
 #include <algorithm>
 #include <array>
+#include <cerrno>
 #include <cstdint>
+#include <cstdlib>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <vector>
+#include <unistd.h>
+#if defined(__APPLE__)
+#include <mach-o/dyld.h>
+#endif
 
 namespace klua::fsops {
 
@@ -173,6 +181,58 @@ std::vector<DirEntry> list_dir(const std::string& dir) {
     std::sort(entries.begin(), entries.end(),
               [](const DirEntry& a, const DirEntry& b) { return a.name < b.name; });
     return entries;
+}
+
+bool rename_replace(const std::string& src, const std::string& dest, std::string& error) {
+    std::error_code ec;
+    fs::rename(fs::path{src}, fs::path{dest}, ec);
+    if (ec) {
+        error = "could not replace " + dest + " with " + src + ": " + ec.message();
+        return false;
+    }
+    return true;
+}
+
+std::string temp_path_near(const std::string& dest, std::string& error) {
+    const fs::path target{dest};
+    const std::string pattern = (target.parent_path().empty() ? fs::path{"."}
+                                                              : target.parent_path())
+                                    .string()
+        + "/" + target.filename().string() + ".klua-tmp-XXXXXX";
+
+    std::vector<char> buffer(pattern.begin(), pattern.end());
+    buffer.push_back('\0');
+    const int fd = ::mkstemp(buffer.data());
+    if (fd < 0) {
+        error = std::string{"could not create staging path: "} + std::strerror(errno);
+        return {};
+    }
+    ::close(fd);
+    ::unlink(buffer.data());
+    return std::string{buffer.data()};
+}
+
+std::string executable_path(std::string& error) {
+#if defined(__APPLE__)
+    std::vector<char> buffer(4096);
+    std::uint32_t size = static_cast<std::uint32_t>(buffer.size());
+    if (_NSGetExecutablePath(buffer.data(), &size) != 0) {
+        buffer.resize(size);
+        if (_NSGetExecutablePath(buffer.data(), &size) != 0) {
+            error = "could not resolve the running klua path";
+            return {};
+        }
+    }
+    return fs::weakly_canonical(fs::path{buffer.data()}).string();
+#else
+    std::error_code ec;
+    const fs::path resolved = fs::read_symlink(fs::path{"/proc/self/exe"}, ec);
+    if (ec) {
+        error = "could not resolve /proc/self/exe: " + ec.message();
+        return {};
+    }
+    return resolved.string();
+#endif
 }
 
 } // namespace klua::fsops

@@ -65,8 +65,8 @@ curl -fsSL https://raw.githubusercontent.com/kiru0414/klua/main/install.sh | bas
 Milestones 1, 2 and 3 plus the v0.4.0 safety release, the v0.5.0
 resolution/verification release, the v0.6.0 delegation/reproducibility
 release, the v0.7.0 performance/resilience release, the v0.8.0 safety and
-preview release, the v0.9.0 version-selection release and the v0.9.1
-tracking/lifecycle release are implemented:
+preview release, the v0.9.0 version-selection release, the v0.9.1
+tracking/lifecycle release and Milestone 4 are implemented:
 
 **Milestone 1 — core skeleton**
 
@@ -128,6 +128,53 @@ tracking/lifecycle release are implemented:
 - `.github/workflows/release.yml` builds static Linux binaries (x86_64 +
   arm64) and macOS binaries (x86_64 + arm64) on `v*` tags and attaches
   them to the GitHub release.
+
+**Milestone 4 — safe mutations, shell integration & ecosystem tooling**
+
+- Native RAII `flock` on `~/.cache/klua/klua.lock` wraps every mutating
+  command. Nested dependency installs reuse the same lock, and a blocked
+  command prints `Waiting for lock...` instead of racing another klua.
+- `klua pin <target>@<version>` / `klua unpin <target>` persist `pin: true`
+  in `packages.yaml`; `klua rollback` restores the previous compact snapshot
+  from `~/.local/share/klua/history.yaml`.
+- HTTP honours `HTTPS_PROXY`, `HTTP_PROXY` and `NO_PROXY`; transient socket
+  errors, timeouts, `429` and `5xx` responses retry three times with
+  500 ms / 1 s / 2 s backoff. Tokens come from `GITHUB_TOKEN` /
+  `GITLAB_TOKEN`, then `gh auth token` / `glab auth token`, then the
+  SSH/git credential fallback.
+- `klua completion <bash|zsh|fish>` emits dynamic completion including
+  installed store packages and flags (`--force`, `--yes`, `--purge`,
+  `--dry-run`). `klua hook <shell>` installs the lazy shell hook, and
+  `klua env` prints scoped exports for `.klua-version` and the nearest
+  parent `klua.yaml`; `eval "$(klua env)"` never touches `~/.local/bin`.
+- The Lua dependency resolver understands `^`, `~`, `>=`, `<=`, `=` and
+  exact tags, includes transitive `depends:`, detects cycles, selects
+  compatible versions greedily and topologically orders installs.
+- Lifecycle hooks (`pre_install`, `post_install`, `pre_remove`,
+  `post_remove`) receive `KLUA_PKG_DIR` / `KLUA_PKG_VERSION` and require
+  interactive approval or `--yes` / `--force` for remote manifests.
+- Config destinations are recorded with SHA-256 digests in
+  `packages.lock.yaml`; locally modified configs are skipped unless
+  `--force` / `--purge`. Resolver-installed packages carry
+  `auto_installed: true`, so `klua autoremove` removes only unused
+  automatic dependencies after confirmation.
+- `klua self-update [tag]` downloads the matching host asset from
+  `gh:kiru0414/klua`, verifies its SHA-256, stages it on the same
+  filesystem and atomically renames it over the running executable.
+- `klua export <bundle.tar.gz>` / `klua import <bundle.tar.gz>` create and
+  verify offline tar bundles listing every payload with SHA-256 plus a
+  manifest digest; imports restore store files, symlinks, configs and state
+  without network access.
+- `klua services <start|stop|restart|list|enable|disable> [pkg]` manages
+  systemd user units on Linux and LaunchAgents on macOS from manifest
+  `services:` declarations.
+- `klua audit [target...]` builds an OSV `querybatch` payload in Lua, posts
+  it with `klua.http_post` and reports known vulnerabilities for installed
+  or requested packages.
+- Any target or manifest text that is non-English or has an unexpected
+  format is skipped with the exact warning
+  `Warning: skipping '<target>' due to non-English or unexpected format. Use --force to override.`
+  and never silently executed; `--force` overrides the guard.
 
 **v0.4.0 — conflict safety, isolated execution & management**
 
@@ -297,6 +344,7 @@ bash tests/test_v05.sh          # offline: API-free GitHub, shard cache, SHA-256
 bash tests/test_v06.sh          # offline: sys batching, tokens, lockfiles
 bash tests/test_v07.sh          # offline: parallel batches, 3-tier fallback, TOFU, verify
 bash tests/test_v08.sh          # offline: approvals, pruning, run refresh, outdated, dry-run
+bash tests/test_milestone4.sh   # offline: locks, pins, shell integration, bundles, services, audit
 bash tests/test_v091.sh         # offline: sys tracking, API-free versions, snapshots, cleanup
 ```
 
@@ -360,6 +408,18 @@ klua remove jq@jq-1.7.1       # remove one version; relink the newest
 klua rm gh:jqlang/jq          # alias of remove
 klua uninstall url:https://host/tool.tar.gz  # alias of remove
 klua list                     # store packages + sys:<pkg> (<manager>) markers
+klua pin fd@10.2.0            # persist a pin in packages.yaml
+klua unpin fd                 # remove the pin
+klua rollback                 # restore the previous history snapshot
+klua completion bash          # dynamic shell completion script
+klua hook zsh                 # shell hook that loads klua env
+eval "$(klua env)"            # scoped .klua-version / klua.yaml exports
+klua autoremove               # remove unused auto-installed dependencies
+klua export klua-bundle.tar.gz   # verified offline bundle
+klua import klua-bundle.tar.gz   # verify and restore a bundle
+klua services enable gh:user/daemon  # systemd user unit / LaunchAgent
+klua audit                    # query OSV for known vulnerabilities
+klua self-update              # verify and atomically replace this binary
 klua init-manifest            # starter klua.yaml for a package repo
 klua repair                   # back up and restore a clean init.lua
 klua repair --dry-run         # preview backup path and diff, change nothing

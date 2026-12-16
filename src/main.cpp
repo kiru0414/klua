@@ -293,12 +293,14 @@ void suggest_cli_typos(int argc, char** argv) {
     const std::vector<std::string> commands = {
         "install", "i", "add", "sync", "upgrade", "repair", "tap", "list",
         "init-manifest", "remove", "rm", "uninstall", "run", "search", "info",
-        "cleanup", "doctor", "outdated", "versions", "use"};
+        "cleanup", "doctor", "outdated", "versions", "use", "pin", "unpin",
+        "rollback", "completion", "hook", "env", "autoremove", "self-update",
+        "export", "import", "services", "audit", "repair"};
     const std::vector<std::string> flags = {"--help", "-h", "--version", "--force",
                                             "--as", "--no-cache", "--skip-checksum",
                                             "--locked", "--lock", "--dry-run", "--diff",
                                             "--yes", "-y", "--latest", "--upgrade",
-                                            "--select"};
+                                            "--select", "--purge"};
 
     for (int index = 1; index < argc; ++index) {
         const std::string token = argv[index];
@@ -361,6 +363,7 @@ int main(int argc, char** argv) {
     bool run_latest = false;
     bool run_upgrade = false;
     bool dry_run = false;
+    bool purge = false;
     auto add_fetch_flags = [&](CLI::App* command) {
         command->add_flag("--no-cache", no_cache,
                           "Bypass registry shard cache and refetch");
@@ -376,6 +379,10 @@ int main(int argc, char** argv) {
     auto add_yes_flag = [&](CLI::App* command) {
         command->add_flag("--yes,-y", assume_yes,
                           "Approve shell commands supplied by a remote klua.yaml");
+    };
+    auto add_purge_flag = [&](CLI::App* command) {
+        command->add_flag("--purge", purge,
+                          "Overwrite modified configs and purge stale automatic packages");
     };
 
     bool install_force = false;
@@ -397,6 +404,7 @@ int main(int argc, char** argv) {
     add_fetch_flags(install);
     add_lock_flags(install);
     add_yes_flag(install);
+    add_purge_flag(install);
 
     auto* add = app.add_subcommand("add", "Record targets in packages.yaml without installing");
     add->add_option("targets", args.add_targets, "Targets to record")->required();
@@ -407,6 +415,7 @@ int main(int argc, char** argv) {
     remove->add_option("targets", args.remove_targets, "Packages to remove")->required();
     add_fetch_flags(remove);
     add_yes_flag(remove);
+    add_purge_flag(remove);
 
     // `run` is a prefix command: everything after the package target is passed
     // through unchanged to the executed binary (flags included).
@@ -445,6 +454,7 @@ int main(int argc, char** argv) {
     add_fetch_flags(sync);
     add_lock_flags(sync);
     add_yes_flag(sync);
+    add_purge_flag(sync);
     sync->add_flag("--dry-run", dry_run,
                    "Preview actions without downloading, linking or writing the lockfile");
 
@@ -453,6 +463,7 @@ int main(int argc, char** argv) {
     add_fetch_flags(upgrade);
     add_lock_flags(upgrade);
     add_yes_flag(upgrade);
+    add_purge_flag(upgrade);
     upgrade->add_flag("--dry-run", dry_run,
                       "Preview versions and system commands without changing state");
 
@@ -476,6 +487,74 @@ int main(int argc, char** argv) {
     bool init_manifest_force = false;
     auto* init_manifest = app.add_subcommand("init-manifest", "Generate a starter klua.yaml in the current directory");
     init_manifest->add_flag("--force", init_manifest_force, "Overwrite an existing klua.yaml");
+
+    bool extension_force = false;
+    std::string completion_shell;
+    std::string hook_shell;
+    std::string pin_target;
+    std::string pin_version;
+    std::string unpin_target;
+    std::string rollback_target;
+    std::string export_bundle;
+    std::string import_bundle;
+    std::string services_action;
+    std::string services_package;
+    std::string self_update_target;
+    std::vector<std::string> audit_targets;
+
+    auto* completion = app.add_subcommand("completion", "Generate a shell completion script");
+    completion->add_option("shell", completion_shell, "bash, zsh or fish")->required();
+
+    auto* hook = app.add_subcommand("hook", "Generate a shell hook that loads klua env");
+    hook->add_option("shell", hook_shell, "bash, zsh or fish")->required();
+
+    auto* env_cmd = app.add_subcommand("env", "Print scoped environment exports for the current project");
+
+    auto* pin = app.add_subcommand("pin", "Pin a package in packages.yaml");
+    pin->add_option("target", pin_target, "Installed package target")->required();
+    pin->add_option("version", pin_version, "Optional version to pin");
+    pin->add_flag("--force", extension_force, "Override format and conflict checks");
+
+    auto* unpin = app.add_subcommand("unpin", "Remove a package pin from packages.yaml");
+    unpin->add_option("target", unpin_target, "Pinned package target")->required();
+    unpin->add_flag("--force", extension_force, "Override format and conflict checks");
+
+    auto* rollback = app.add_subcommand("rollback", "Restore the previous state snapshot");
+    rollback->add_option("target", rollback_target, "Optional target whose snapshot to restore");
+    rollback->add_flag("--yes,-y", assume_yes, "Do not ask for confirmation");
+    rollback->add_flag("--force", extension_force, "Override format and conflict checks");
+
+    auto* autoremove = app.add_subcommand("autoremove", "Remove automatic dependencies that are no longer required");
+    add_yes_flag(autoremove);
+    autoremove->add_flag("--force", extension_force, "Treat automatic dependencies as removable without graph checks");
+    add_purge_flag(autoremove);
+
+    auto* self_update = app.add_subcommand("self-update", "Replace this binary with a verified GitHub release");
+    self_update->add_option("tag", self_update_target, "Optional release tag (default: latest)");
+    self_update->add_flag("--yes,-y", assume_yes, "Do not ask for confirmation");
+    self_update->add_flag("--force", extension_force, "Override version and format checks");
+    self_update->add_flag("--dry-run", dry_run, "Show the update plan without replacing the binary");
+
+    auto* export_cmd = app.add_subcommand("export", "Create a portable bundle of installed packages");
+    export_cmd->add_option("bundle", export_bundle, "Destination .tar.gz bundle")->required();
+    export_cmd->add_flag("--force", extension_force, "Overwrite an existing bundle");
+
+    auto* import_cmd = app.add_subcommand("import", "Restore an offline klua bundle");
+    import_cmd->add_option("bundle", import_bundle, "Source .tar.gz bundle")->required();
+    import_cmd->add_flag("--yes,-y", assume_yes, "Do not ask for confirmation");
+    import_cmd->add_flag("--force", extension_force, "Override format and conflict checks");
+    import_cmd->add_flag("--dry-run", dry_run, "Show the import plan without restoring files");
+    add_purge_flag(import_cmd);
+
+    auto* services = app.add_subcommand("services", "Manage user services declared by packages");
+    services->add_option("action", services_action, "start, stop, restart, list, enable or disable")->required();
+    services->add_option("package", services_package, "Optional package target");
+    services->add_flag("--yes,-y", assume_yes, "Do not ask for confirmation");
+    services->add_flag("--force", extension_force, "Override format and conflict checks");
+
+    auto* audit = app.add_subcommand("audit", "Query OSV for vulnerabilities in installed packages");
+    audit->add_option("targets", audit_targets, "Optional packages to audit");
+    add_fetch_flags(audit);
 
     try {
         app.parse(argc, argv);
@@ -542,7 +621,8 @@ int main(int argc, char** argv) {
     // reset engine still sees them.
     engine.set_cli_flags(klua::CliFlags{no_cache, skip_checksum, locked, lock,
                                         assume_yes, run_latest, run_upgrade,
-                                        dry_run || install_dry_run});
+                                        dry_run || install_dry_run, purge,
+                                        install_force || init_manifest_force || extension_force});
 
     // Dispatch the parsed subcommand into the Lua layer.
     if (run->parsed()) {
@@ -617,6 +697,57 @@ int main(int argc, char** argv) {
             manifest_args.push_back("--force");
         }
         return engine.run_command("init-manifest", manifest_args);
+    }
+    if (completion->parsed()) {
+        return engine.run_command("completion", {completion_shell});
+    }
+    if (hook->parsed()) {
+        return engine.run_command("hook", {hook_shell});
+    }
+    if (env_cmd->parsed()) {
+        return engine.run_command("env", {});
+    }
+    if (pin->parsed()) {
+        std::vector<std::string> pin_args{pin_target};
+        if (!pin_version.empty()) {
+            pin_args.push_back(pin_version);
+        }
+        return engine.run_command("pin", pin_args);
+    }
+    if (unpin->parsed()) {
+        return engine.run_command("unpin", {unpin_target});
+    }
+    if (rollback->parsed()) {
+        std::vector<std::string> rollback_args;
+        if (!rollback_target.empty()) {
+            rollback_args.push_back(rollback_target);
+        }
+        return engine.run_command("rollback", rollback_args);
+    }
+    if (autoremove->parsed()) {
+        return engine.run_command("autoremove", {});
+    }
+    if (self_update->parsed()) {
+        if (self_update_target.empty()) {
+            return engine.run_command("self-update", {});
+        }
+        return engine.run_command("self-update", {self_update_target});
+    }
+    if (export_cmd->parsed()) {
+        return engine.run_command("export", {export_bundle});
+    }
+    if (import_cmd->parsed()) {
+        return engine.run_command("import", {import_bundle});
+    }
+    if (services->parsed()) {
+        std::vector<std::string> service_args{services_action};
+        if (!services_package.empty()) {
+            service_args.push_back(services_package);
+        }
+        return engine.run_command("services", service_args);
+    }
+    if (audit->parsed()) {
+        return engine.run_command("audit", audit_targets);
     }
 
     std::cerr << "error: no subcommand selected\n";

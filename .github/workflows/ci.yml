@@ -36,6 +36,9 @@ jobs:
       - name: Milestone 3 tests (manifests, sync, upgrade)
         run: bash tests/test_milestone3.sh
 
+      - name: Milestone 4 tests (locks, pins, shell integration, bundles, audit)
+        run: bash tests/test_milestone4.sh
+
       - name: UX tests (remove, typo suggestions)
         run: bash tests/test_ux.sh
 

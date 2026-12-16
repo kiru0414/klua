@@ -85,6 +85,18 @@ klua tap <add|remove|list> [url]
 klua list
 klua repair [--dry-run|--diff]
 klua init-manifest [--force]
+klua completion [bash|zsh|fish] [--force]
+klua hook [bash|zsh|fish]
+klua env
+klua pin <target>@<version>
+klua unpin <target>
+klua rollback [--yes]
+klua autoremove [--yes] [--force]
+klua self-update [tag] [--yes] [--dry-run]
+klua export <bundle.tar.gz> [--force]
+klua import <bundle.tar.gz> [--force] [--purge] [--dry-run]
+klua services <start|stop|restart|list|enable|disable> [package] [--yes]
+klua audit [target...]
 klua --version | --help
 ```
 
@@ -355,6 +367,67 @@ klua repair --dry-run    # or: klua repair --diff
 埋め込みのクリーンなベースラインから `~/.config/klua/init.lua` を復元します。C++ でネイティブに実装されているため、Lua が壊れていても動作します。上書きの前に、現在のファイルが `~/.config/klua/init.lua.bak.<timestamp>` にコピーされ、バックアップ先のパスが表示されます。カスタムの Lua が黙って失われることはありません。ファイルがすでにベースラインと一致している場合は、何も書き込まれません。`--dry-run` / `--diff` はバックアップ先のパスと、適用予定の変更の unified diff を表示するだけで、すべてのファイルを変更せずに残します。
 
 <a id="self-healing-behavior"></a>
+## プロジェクト環境とシェル統合
+
+`klua env` は `.klua-version`（例: `ripgrep@14.1.0`）と最も近い親の
+`klua.yaml` を読み、スコープ付きの export を出力します。`klua hook <shell>`
+はディレクトリ移動時に `klua env` を呼ぶ遅延フックを出力します:
+
+```sh
+eval "$(klua hook bash)"     # zsh / fish も同様
+eval "$(klua env)"           # 現在のプロジェクトを適用
+klua completion bash         # インストール済みパッケージを含む動的補完
+```
+
+`klua.yaml` の `env:` マップは `${KLUA_PKG_DIR}` と `~` を展開します:
+
+```yaml
+env:
+  TOOL_HOME: "${KLUA_PKG_DIR}"
+  TOOL_CONFIG: "~/.config/tool"
+```
+
+これらの export は `~/.local/bin` のシンボリックリンクを変更しません。
+
+## ピン、スナップショット、自動インストール
+
+```sh
+klua pin fd@10.2.0      # packages.yaml に pin: true を保存
+klua unpin fd
+klua rollback           # 直前の履歴スナップショットを復元
+klua autoremove         # 未使用の自動インストール依存を削除
+```
+
+変更コマンドは `~/.cache/klua/klua.lock` に対してネイティブ `flock` を取得します。
+別の klua が実行中の場合は `Waiting for lock...` を表示して待機します。
+`rollback` は各変更前に書かれた `~/.local/share/klua/history.yaml` を読みます。
+
+## バンドル、サービス、監査、自己更新
+
+```sh
+klua export klua-bundle.tar.gz        # ファイルごとの SHA-256 とマニフェストダイジェスト
+klua import klua-bundle.tar.gz        # 復元前にオフライン検証
+klua services enable gh:user/daemon   # systemd ユーザーユニット / LaunchAgent
+klua audit gh:jqlang/jq               # OSV querybatch
+klua self-update --dry-run            # 検証付きのアトミックなバイナリ置換
+```
+
+`import` は改ざんされたマニフェストやペイロードを書き込み前に拒否します。
+`services` はインストール済みパッケージの保存マニフェストの `services:` を読み、
+リモートコマンドの実行前に `--yes` または `--force` を要求します。`audit` は
+Lua で JSON ペイロードを組み立て、`https://api.osv.dev/v1/querybatch` に送信します。
+
+## 想定外入力のガードレール
+
+非英語または想定外の形式のターゲット、マニフェスト、フック、バンドルパスは
+次の警告とともにスキップされます:
+
+```
+Warning: skipping '<target>' due to non-English or unexpected format. Use --force to override.
+```
+
+対象は実行も保存もされず、残りの処理は継続します。`--force` で上書きできます。
+
 ## 自己修復の動作
 
 `repair` を除くすべてのコマンドの起動時の流れ:

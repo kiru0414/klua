@@ -105,6 +105,18 @@ klua tap <add|remove|list> [url]
 klua list
 klua repair [--dry-run|--diff]
 klua init-manifest [--force]
+klua completion [bash|zsh|fish] [--force]
+klua hook [bash|zsh|fish]
+klua env
+klua pin <target>@<version>
+klua unpin <target>
+klua rollback [--yes]
+klua autoremove [--yes] [--force]
+klua self-update [tag] [--yes] [--dry-run]
+klua export <bundle.tar.gz> [--force]
+klua import <bundle.tar.gz> [--force] [--purge] [--dry-run]
+klua services <start|stop|restart|list|enable|disable> [package] [--yes]
+klua audit [target...]
 klua --version | --help
 ```
 
@@ -537,6 +549,69 @@ overwriting, the current file is copied to
 custom Lua is never silently destroyed. If the file already matches the
 baseline, nothing is written. `--dry-run` / `--diff` prints the backup path
 and a unified diff of the pending change and leaves all files untouched.
+
+## Project environments and shell integration
+
+`klua env` reads `.klua-version` (for example `ripgrep@14.1.0`) and the
+nearest parent `klua.yaml`, then prints scoped exports. `klua hook <shell>`
+prints a lazy hook that calls `klua env` when you enter a project directory:
+
+```sh
+eval "$(klua hook bash)"     # or zsh / fish
+eval "$(klua env)"           # apply the current project
+klua completion bash         # dynamic completion includes installed packages
+```
+
+The `env:` map in `klua.yaml` expands `${KLUA_PKG_DIR}` and `~`:
+
+```yaml
+env:
+  TOOL_HOME: "${KLUA_PKG_DIR}"
+  TOOL_CONFIG: "~/.config/tool"
+```
+
+These exports never modify `~/.local/bin` symlinks.
+
+## Pins, snapshots and autonomous installs
+
+```sh
+klua pin fd@10.2.0      # packages.yaml gains pin: true
+klua unpin fd
+klua rollback           # restore the previous history snapshot
+klua autoremove         # remove unused auto-installed dependencies
+```
+
+Mutating commands take a native `flock` on `~/.cache/klua/klua.lock`; when
+another klua is running they print `Waiting for lock...` and continue after it
+finishes. `rollback` reads the compact `~/.local/share/klua/history.yaml`
+snapshot written before each mutation.
+
+## Bundles, services, audit and self-update
+
+```sh
+klua export klua-bundle.tar.gz        # per-file SHA-256 + manifest digest
+klua import klua-bundle.tar.gz        # offline verification before restore
+klua services enable gh:user/daemon   # systemd user unit / LaunchAgent
+klua audit gh:jqlang/jq               # OSV querybatch
+klua self-update --dry-run            # verified atomic binary replacement
+```
+
+`import` rejects tampered manifests and payloads before writing anything.
+`services` reads `services:` from the installed package's saved manifest and
+requires `--yes` or `--force` before remote commands run. `audit` builds its
+JSON payload in Lua and posts it to `https://api.osv.dev/v1/querybatch`.
+
+## Guardrail for unexpected input
+
+Targets, manifests, hooks and bundle paths that are non-English or have an
+unexpected format are skipped with:
+
+```
+Warning: skipping '<target>' due to non-English or unexpected format. Use --force to override.
+```
+
+The item is never executed or persisted, and processing continues with the
+remaining items. `--force` overrides the guard.
 
 ## Self-healing behavior
 

@@ -23,6 +23,19 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
 endif()
 
+# Release builds optimise for size and let the linker discard unused sections.
+# Lua owns the business logic, so the native layer stays small enough for a
+# single self-updating binary while keeping LTO/gc-sections on both platforms.
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    string(APPEND CMAKE_C_FLAGS_RELEASE " -Os -flto -ffunction-sections -fdata-sections")
+    string(APPEND CMAKE_CXX_FLAGS_RELEASE " -Os -flto -ffunction-sections -fdata-sections")
+    if(APPLE)
+        string(APPEND CMAKE_EXE_LINKER_FLAGS_RELEASE " -flto -Wl,-dead_strip")
+    else()
+        string(APPEND CMAKE_EXE_LINKER_FLAGS_RELEASE " -flto -Wl,--gc-sections")
+    endif()
+endif()
+
 # klua targets POSIX platforms first (Linux & macOS).
 if(NOT UNIX)
     message(WARNING "klua targets Linux and macOS; this platform is out of scope for the MVP.")
@@ -155,7 +168,8 @@ add_executable(klua
     src/crypto.cpp
     src/archive.cpp
     src/fsops.cpp
-    src/serialize.cpp)
+    src/serialize.cpp
+    src/lock.cpp)
 add_dependencies(klua klua_embedded_assets)
 
 target_include_directories(klua PRIVATE
@@ -176,6 +190,15 @@ target_link_libraries(klua PRIVATE
 
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(klua PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+
+# Strip Release binaries in place. Static release workflows copy this file to
+# the artefact upload, so the measured size is exactly what users download.
+if(CMAKE_STRIP AND CMAKE_BUILD_TYPE STREQUAL "Release")
+    add_custom_command(TARGET klua POST_BUILD
+        COMMAND "${CMAKE_STRIP}" "$<TARGET_FILE:klua>"
+        COMMENT "Stripping Release binary"
+        VERBATIM)
 endif()
 
 install(TARGETS klua RUNTIME DESTINATION bin)

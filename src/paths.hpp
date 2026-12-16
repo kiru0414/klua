@@ -30,6 +30,11 @@ std::filesystem::path packages_file();   // packages.yaml
 std::filesystem::path lock_file();       // packages.lock.yaml
 std::filesystem::path taps_file();       // taps.yaml
 
+// Cross-process mutex for state-changing commands (cache_dir()/klua.lock)
+// and the compact rollback history (data dir/history.yaml).
+std::filesystem::path process_lock_file();
+std::filesystem::path history_file();
+
 // Create a directory (and parents) if missing. Returns false on failure.
 bool ensure_dir(const std::filesystem::path& dir);
 

@@ -68,8 +68,8 @@ curl -fsSL https://raw.githubusercontent.com/kiru0414/klua/main/install.sh | bas
 Milestones 1, 2 and 3 plus the v0.4.0 safety release, the v0.5.0
 resolution/verification release, the v0.6.0 delegation/reproducibility
 release, the v0.7.0 performance/resilience release, the v0.8.0 safety and
-preview release, the v0.9.0 version-selection release and the v0.9.1
-tracking/lifecycle release are implemented:
+preview release, the v0.9.0 version-selection release, the v0.9.1
+tracking/lifecycle release and Milestone 4 are implemented:
 
 **Milestone 1 — core skeleton**
 
@@ -131,6 +131,34 @@ tracking/lifecycle release are implemented:
 - `.github/workflows/release.yml` builds static Linux binaries (x86_64 +
   arm64) and macOS binaries (x86_64 + arm64) on `v*` tags and attaches
   them to the GitHub release.
+
+**Milestone 4 — safe mutations, shell integration & ecosystem tooling**
+
+- Native RAII `flock` on `~/.cache/klua/klua.lock` wraps every mutating
+  command; nested dependency installs reuse the lock and blocked commands
+  print `Waiting for lock...`.
+- `klua pin` / `klua unpin` persist `pin: true` in `packages.yaml`;
+  `klua rollback` restores the previous snapshot from
+  `~/.local/share/klua/history.yaml`.
+- HTTP honours `HTTPS_PROXY`, `HTTP_PROXY` and `NO_PROXY`, retries transient
+  failures three times with exponential backoff, and resolves tokens from
+  `GITHUB_TOKEN` / `GITLAB_TOKEN`, then `gh auth token` / `glab auth token`,
+  then SSH/git credentials.
+- `klua completion <bash|zsh|fish>`, `klua hook <shell>` and `klua env`
+  provide dynamic completion and scoped project exports driven by
+  `.klua-version` and the nearest parent `klua.yaml`.
+- The Lua resolver supports `^`, `~`, `>=`, `<=`, `=`, exact tags,
+  transitive dependencies, cycle detection and greedy version selection.
+  Lifecycle hooks receive `KLUA_PKG_DIR` / `KLUA_PKG_VERSION`, and remote
+  hooks require `--yes` or `--force`.
+- Config digests are tracked in `packages.lock.yaml`; modified configs are
+  skipped unless `--force` / `--purge`. Resolver-installed packages are
+  marked `auto_installed` for `klua autoremove`.
+- `klua self-update`, `klua export` / `klua import`, `klua services` and
+  `klua audit` cover binary replacement, offline verified bundles, user
+  services and OSV vulnerability checks.
+- Non-English or unexpected formats are skipped with the exact guardrail
+  warning and require `--force` to override.
 
 **v0.4.0 — conflict safety, isolated execution & management**
 
@@ -300,6 +328,7 @@ bash tests/test_v05.sh          # offline: API-free GitHub, shard cache, SHA-256
 bash tests/test_v06.sh          # offline: sys batching, tokens, lockfiles
 bash tests/test_v07.sh          # offline: parallel batches, 3-tier fallback, TOFU, verify
 bash tests/test_v08.sh          # offline: approvals, pruning, run refresh, outdated, dry-run
+bash tests/test_milestone4.sh   # offline: locks, pins, shell integration, bundles, services, audit
 bash tests/test_v091.sh         # offline: sys tracking, API-free versions, snapshots, cleanup
 ```
 

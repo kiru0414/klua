@@ -31,4 +31,15 @@ std::vector<std::string> find_executables(const std::string& dir);
 // Non-recursive directory listing, sorted by name. Empty when missing.
 std::vector<DirEntry> list_dir(const std::string& dir);
 
+// Atomically replace `dest` with `src` when both are on the same filesystem
+// (used by self-update). The source path must already be executable.
+bool rename_replace(const std::string& src, const std::string& dest, std::string& error);
+
+// Return a unique, not-yet-created staging path in `dest`'s directory so a
+// later rename stays on the same filesystem.
+std::string temp_path_near(const std::string& dest, std::string& error);
+
+// Absolute path of the running klua binary (/proc/self/exe or dyld).
+std::string executable_path(std::string& error);
+
 } // namespace klua::fsops

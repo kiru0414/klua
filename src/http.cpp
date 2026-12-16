@@ -5,11 +5,13 @@
 #include <algorithm>
 #include <atomic>
 #include <chrono>
+#include <cstdio>
 #include <cstdlib>
 #include <exception>
 #include <filesystem>
 #include <fstream>
 #include <optional>
+#include <utility>
 #include <set>
 #include <string>
 #include <thread>
@@ -64,6 +66,117 @@ std::optional<Url> parse_url(const std::string& url) {
     return parsed;
 }
 
+std::string env_or_empty(const char* name) {
+    const char* value = std::getenv(name);
+    return value != nullptr ? std::string{value} : std::string{};
+}
+
+std::string trim(std::string value) {
+    const auto first = value.find_first_not_of(" \t\r\n");
+    if (first == std::string::npos) {
+        return {};
+    }
+    const auto last = value.find_last_not_of(" \t\r\n");
+    return value.substr(first, last - first + 1);
+}
+
+std::vector<std::string> split(const std::string& value, char delimiter) {
+    std::vector<std::string> parts;
+    std::size_t start = 0;
+    for (;;) {
+        const auto end = value.find(delimiter, start);
+        if (end == std::string::npos) {
+            parts.push_back(value.substr(start));
+            break;
+        }
+        parts.push_back(value.substr(start, end - start));
+        start = end + 1;
+    }
+    return parts;
+}
+
+// NO_PROXY is a comma-separated list of exact hosts or suffixes. A leading
+// dot matches subdomains only; "*" disables proxying entirely.
+bool no_proxy_matches(const std::string& host) {
+    for (const std::string& raw : split(env_or_empty("NO_PROXY"), ',')) {
+        std::string rule = trim(raw);
+        if (rule.empty()) {
+            continue;
+        }
+        if (rule == "*") {
+            return true;
+        }
+        if (!rule.empty() && rule[0] == '.') {
+            rule.erase(rule.begin());
+        }
+        const auto colon = rule.rfind(':');
+        if (colon != std::string::npos) {
+            rule = rule.substr(0, colon);
+        }
+        if (host == rule) {
+            return true;
+        }
+        if (host.size() > rule.size()
+            && host.compare(host.size() - rule.size(), rule.size(), rule) == 0
+            && host[host.size() - rule.size() - 1] == '.') {
+            return true;
+        }
+    }
+    return false;
+}
+
+struct Proxy {
+    std::string host;
+    std::string user;
+    std::string password;
+    int port = 0;
+};
+
+std::optional<Proxy> proxy_config(const Url& url) {
+    if (no_proxy_matches(url.host)) {
+        return std::nullopt;
+    }
+    const char* name = url.scheme == "https" ? "HTTPS_PROXY" : "HTTP_PROXY";
+    std::string value = env_or_empty(name);
+    if (value.empty()) {
+        return std::nullopt;
+    }
+    const auto scheme = value.find("://");
+    if (scheme != std::string::npos) {
+        value = value.substr(scheme + 3);
+    }
+    const auto path = value.find('/');
+    if (path != std::string::npos) {
+        value = value.substr(0, path);
+    }
+
+    Proxy proxy;
+    const auto at = value.rfind('@');
+    if (at != std::string::npos) {
+        const std::string credentials = value.substr(0, at);
+        const auto colon = credentials.find(':');
+        proxy.user = credentials.substr(0, colon);
+        proxy.password = colon == std::string::npos ? "" : credentials.substr(colon + 1);
+        value = value.substr(at + 1);
+    }
+    const auto colon = value.rfind(':');
+    if (colon != std::string::npos) {
+        proxy.host = value.substr(0, colon);
+        try {
+            proxy.port = std::stoi(value.substr(colon + 1));
+        } catch (...) {
+            return std::nullopt;
+        }
+    } else {
+        proxy.host = value;
+        proxy.port = url.scheme == "https" ? 443 : 80;
+    }
+    if (proxy.host.empty() || proxy.port <= 0) {
+        return std::nullopt;
+    }
+    return proxy;
+}
+
 // cpp-httplib's built-in redirect follower copies every request header to the
 // next host. That leaks API tokens to release CDNs and adds Authorization
 // headers to presigned S3 URLs (which answers 403). klua follows redirects
@@ -77,14 +190,51 @@ httplib::Client make_client(const Url& url) {
     client.set_connection_timeout(30, 0);
     client.set_read_timeout(300, 0);
     client.set_write_timeout(120, 0);
+    if (const auto proxy = proxy_config(url)) {
+        client.set_proxy(proxy->host, proxy->port);
+        if (!proxy->user.empty()) {
+            client.set_proxy_basic_auth(proxy->user, proxy->password);
+        }
+    }
     return client;
 }
 
-std::string env_or_empty(const char* name) {
-    const char* value = std::getenv(name);
-    return value != nullptr ? std::string{value} : std::string{};
+// Capture stdout from a credential helper. Non-zero exits and missing binaries
+// are treated as "no token" so klua still works on unauthenticated machines.
+std::string capture_command(const char* command) {
+    FILE* pipe = ::popen(command, "r");
+    if (pipe == nullptr) {
+        return {};
+    }
+    std::string output;
+    char buffer[256];
+    while (std::fgets(buffer, sizeof(buffer), pipe) != nullptr) {
+        output += buffer;
+    }
+    const int status = ::pclose(pipe);
+    if (status != 0) {
+        return {};
+    }
+    return trim(std::move(output));
 }
 
+// Last-resort fallback for private repositories: let an SSH agent or git
+// credential helper provide the secret. Never executed for public assets.
+std::string git_credential_token(const char* host) {
+    const std::string command = std::string{"printf 'protocol=https\\nhost="}
+        + host + "\\n\\n' | git credential fill 2>/dev/null";
+    const std::string output = capture_command(command.c_str());
+    for (const std::string& line : split(output, '\n')) {
+        if (line.rfind("password=", 0) == 0) {
+            return trim(line.substr(9));
+        }
+    }
+    return {};
+}
+
+// Token order: explicit environment variable, CLI auth token, then git/SSH
+// credentials. Results are cached per process so each request does not spawn
+// an external helper.
 std::string github_token() {
     for (const char* name : {"GITHUB_TOKEN", "GH_TOKEN"}) {
         const std::string value = env_or_empty(name);
@@ -92,7 +242,39 @@ std::string github_token() {
             return value;
         }
     }
-    return {};
+    if (env_or_empty("KLUA_DISABLE_CLI_AUTH") == "1") {
+        return {};
+    }
+    static std::string cached;
+    static bool tried = false;
+    if (!tried) {
+        tried = true;
+        cached = capture_command("gh auth token 2>/dev/null");
+        if (cached.empty()) {
+            cached = git_credential_token("github.com");
+        }
+    }
+    return cached;
+}
+
+std::string gitlab_token() {
+    const std::string value = env_or_empty("GITLAB_TOKEN");
+    if (!value.empty()) {
+        return value;
+    }
+    if (env_or_empty("KLUA_DISABLE_CLI_AUTH") == "1") {
+        return {};
+    }
+    static std::string cached;
+    static bool tried = false;
+    if (!tried) {
+        tried = true;
+        cached = capture_command("glab auth token 2>/dev/null");
+        if (cached.empty()) {
+            cached = git_credential_token("gitlab.com");
+        }
+    }
+    return cached;
 }
 
 bool is_api_path(const std::string& path) {
@@ -129,7 +311,7 @@ httplib::Headers default_headers(const Url& url) {
         }
     }
     if (gitlab_token_allowed(url)) {
-        const std::string token = env_or_empty("GITLAB_TOKEN");
+        const std::string token = gitlab_token();
         if (!token.empty()) {
             // PRIVATE-TOKEN is GitLab's canonical PAT header. Bearer is also
             // accepted on modern GitLab and keeps custom mirrors simple.
@@ -156,9 +338,17 @@ bool is_redirect(long status) {
         || status == 307 || status == 308;
 }
 
+// Transient socket failures, throttling (429) and server errors are retried
+// three times with 500ms/1s/2s backoff. 403 is kept for GitHub's intermittent
+// release-CDN denial; permanent 4xx responses are returned immediately.
+constexpr int kMaxAttempts = 4;
+
 bool is_retryable_status(long status) {
-    return status == 403 || status == 429 || status == 500
-        || status == 502 || status == 503 || status == 504;
+    return status == 403 || status == 429 || (status >= 500 && status < 600);
+}
+
+void backoff(int attempt) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(500 * (1 << (attempt - 1))));
 }
 
 std::string url_string(const Url& url) {
@@ -284,51 +474,100 @@ void parallel_for(std::size_t count, Fn&& fn) {
 
 Response get(const std::string& url) {
     Response response;
-    auto current = parse_url(url);
-    if (!current) {
+    const auto parsed = parse_url(url);
+    if (!parsed) {
         response.error = "invalid URL: " + url;
         return response;
     }
 
-    std::set<std::string> visited;
-    for (int hop = 0; hop <= kMaxRedirects; ++hop) {
-        const std::string current_url = url_string(*current);
-        if (!visited.insert(current_url).second) {
-            response.error = "redirect loop detected at " + current_url;
-            return response;
+    for (int attempt = 1; attempt <= kMaxAttempts; ++attempt) {
+        auto current = parsed;
+        std::set<std::string> visited;
+        bool retryable = false;
+        bool fatal_redirect = false;
+
+        for (int hop = 0; hop <= kMaxRedirects; ++hop) {
+            const std::string current_url = url_string(*current);
+            if (!visited.insert(current_url).second) {
+                response.error = "redirect loop detected at " + current_url;
+                return response;
+            }
+
+            httplib::Client client = make_client(*current);
+            const auto result = client.Get(current->path, default_headers(*current));
+            if (!result) {
+                response.error = httplib::to_string(result.error()) + " for " + current_url;
+                retryable = true;
+                break;
+            }
+
+            if (!is_redirect(result->status)) {
+                response.status = result->status;
+                response.body = std::move(result->body);
+                if (is_retryable_status(result->status) && attempt < kMaxAttempts) {
+                    retryable = true;
+                    break;
+                }
+                return response;
+            }
+
+            if (hop == kMaxRedirects) {
+                response.status = result->status;
+                response.error = "too many redirects for " + url;
+                fatal_redirect = true;
+                break;
+            }
+
+            const std::string location = result->get_header_value("Location");
+            const auto next = resolve_location(*current, location);
+            if (!next) {
+                response.status = result->status;
+                response.error = "invalid redirect location '" + location
+                    + "' for " + current_url;
+                fatal_redirect = true;
+                break;
+            }
+            current = *next;
         }
 
-        httplib::Client client = make_client(*current);
-        const auto result = client.Get(current->path, default_headers(*current));
-        if (!result) {
-            response.error = httplib::to_string(result.error());
+        if (fatal_redirect || (!retryable && response.error.empty())
+            || attempt == kMaxAttempts) {
             return response;
         }
-
-        if (!is_redirect(result->status)) {
-            response.status = result->status;
-            response.body = std::move(result->body);
-            return response;
-        }
-
-        if (hop == kMaxRedirects) {
-            response.status = result->status;
-            response.error = "too many redirects for " + url;
-            return response;
-        }
-
-        const std::string location = result->get_header_value("Location");
-        const auto next = resolve_location(*current, location);
-        if (!next) {
-            response.status = result->status;
-            response.error = "invalid redirect location '" + location
-                + "' for " + current_url;
-            return response;
-        }
-        current = *next;
+        response = Response{};
+        backoff(attempt);
     }
 
-    response.error = "too many redirects for " + url;
+    return response;
+}
+
+Response post(const std::string& url, const std::string& body,
+              const std::string& content_type) {
+    Response response;
+    const auto parsed = parse_url(url);
+    if (!parsed) {
+        response.error = "invalid URL: " + url;
+        return response;
+    }
+
+    for (int attempt = 1; attempt <= kMaxAttempts; ++attempt) {
+        httplib::Client client = make_client(*parsed);
+        const auto result = client.Post(parsed->path, default_headers(*parsed),
+                                        body, content_type);
+        if (!result) {
+            response.error = httplib::to_string(result.error());
+        } else {
+            response.status = result->status;
+            response.body = std::move(result->body);
+            if (!is_retryable_status(result->status) || attempt == kMaxAttempts) {
+                return response;
+            }
+            response.error.clear();
+        }
+        if (attempt < kMaxAttempts) {
+            backoff(attempt);
+        }
+    }
     return response;
 }
 
@@ -354,15 +593,24 @@ HeadResponse head_redirect(const std::string& url) {
         return result;
     }
 
-    httplib::Client client = make_client(*parsed);
-    const auto response = client.Head(parsed->path, default_headers(*parsed));
-    if (!response) {
-        result.error = httplib::to_string(response.error());
-        return result;
+    for (int attempt = 1; attempt <= kMaxAttempts; ++attempt) {
+        httplib::Client client = make_client(*parsed);
+        const auto response = client.Head(parsed->path, default_headers(*parsed));
+        if (!response) {
+            result.error = httplib::to_string(response.error());
+        } else {
+            result.status = response->status;
+            result.location = response->get_header_value("Location");
+            if (!is_retryable_status(result.status) || attempt == kMaxAttempts) {
+                result.error.clear();
+                return result;
+            }
+            result = HeadResponse{};
+        }
+        if (attempt < kMaxAttempts) {
+            backoff(attempt);
+        }
     }
-
-    result.status = response->status;
-    result.location = response->get_header_value("Location");
     return result;
 }
 
@@ -387,10 +635,9 @@ bool download(const std::string& url, const std::string& dest, std::string& erro
     // or drops the connection; retry with a short backoff before giving up.
     // Redirects are followed manually so each hop gets fresh, host-scoped
     // headers (see get() above).
-    constexpr int max_attempts = 4;
     std::string last_error;
 
-    for (int attempt = 1; attempt <= max_attempts; ++attempt) {
+    for (int attempt = 1; attempt <= kMaxAttempts; ++attempt) {
         std::ofstream out{target, std::ios::binary | std::ios::trunc};
         if (!out) {
             error = "could not open destination: " + dest;
@@ -469,10 +716,10 @@ bool download(const std::string& url, const std::string& dest, std::string& erro
         out.close();
         const bool retryable = !fatal_redirect
             && (transport_failure || is_retryable_status(attempt_status));
-        if (!retryable || attempt == max_attempts) {
+        if (!retryable || attempt == kMaxAttempts) {
             break;
         }
-        std::this_thread::sleep_for(std::chrono::milliseconds(500 * (1 << (attempt - 1))));
+        backoff(attempt);
     }
 
     fs::remove(target, ec);

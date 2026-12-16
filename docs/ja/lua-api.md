@@ -26,10 +26,12 @@ klua でカスタマイズできるものはすべて `~/.config/klua/init.lua` 
 | 名前 | 型 | 意味 |
 | ---- | ---- | ------- |
 | `klua.version` | string | klua のバージョン（例: `"0.9.1"`） |
-| `klua.paths` | table | `config`, `store`, `bin`, `cache`, `shards`, `init`, `packages`, `lock`, `taps`（絶対パスの文字列） |
+| `klua.paths` | table | `config`, `store`, `bin`, `cache`, `shards`, `init`, `packages`, `lock`, `taps`, `history`, `lock_guard`（絶対パスの文字列） |
 | `klua.providers` | table | スキーム -> `function(rest, target)` |
 | `klua.commands` | table | コマンド名 -> `function(args)`（終了コードを返す） |
 | `klua.install_opts` | table | インストール時のフラグ: `force`（リンクガードを上書き）、`link`（`false` = ストアのみへのインストール）、`as`（`--as` によるプライマリリンク名） |
+| `klua.dependencies` | table | `resolve(manifest, options)`, `satisfies(version, constraint)`, `parse(entry)`, `compare(a, b)` |
+| `klua.osv_api` | string | `klua audit` が使う OSV API ベース（既定 `https://api.osv.dev/v1`） |
 | `klua.registries` | array | エイリアスシャーディング用のレジストリベース URL（既定は公式レジストリ） |
 | `klua.shard_ttl` | number | レジストリシャードキャッシュの有効期間（秒、既定値 `3600`）。`0` で再利用を無効化 |
 | `klua.cli_flags` | table | `no_cache`, `skip_checksum`, `locked`, `lock`, `yes`, `latest`, `upgrade`, `dry_run`（ディスパッチ前に CLI スイッチから公開される） |
@@ -61,7 +63,23 @@ GitLab API へのリクエストでは、`GITLAB_TOKEN` が `PRIVATE-TOKEN` と 
 klua.info("message")    -- stdout, plain
 klua.warn("message")    -- stderr, "warning: " prefix
 klua.error("message")   -- stderr, "error: " prefix
+klua.warn_exact("...")  -- stderr verbatim, no prefix (guardrail messages)
 ```
+
+## ロックとアトミックな変更
+
+```lua
+local code = klua.with_lock(function()
+    -- state-changing work
+    return 0
+end)
+```
+
+`klua.with_lock` はコールバックの間 `klua.paths.lock_guard` に対する RAII
+`flock` を保持し、整数の結果を返します。ネストした呼び出しは no-op なので、
+依存関係のインストールでデッドロックしません。C++ のコマンドディスパッチャーは
+すべての変更コマンドをこのヘルパーで包み、読み取り専用コマンドはロックしません。
+他のプロセスがロックを保持している場合は `Waiting for lock...` を表示して待機します。
 
 ## ファイルシステムプリミティブ
 
@@ -75,6 +93,9 @@ klua.error("message")   -- stderr, "error: " prefix
 | `klua.mkdir(path)` | bool | 再帰的 |
 | `klua.copy(src, dest)` | ok, err | バイト単位で同一、親ディレクトリを作成し、上書き |
 | `klua.remove(path)` | ok, err | 再帰的。存在しないパスは何もしない |
+| `klua.rename(src, dest)` | ok, err | 同一ファイルシステム内のアトミックな rename。親ディレクトリを作成 |
+| `klua.temp_path_near(path, suffix)` | string | アトミック置換用の一時ステージングパス |
+| `klua.exe_path()` | string | 実行中バイナリの絶対パス（`/proc/self/exe` / `_NSGetExecutablePath`） |
 | `klua.list_dir(path)` | array | エントリ `{name=, path=, is_dir=}`、ソート済み。存在しない場合は空 |
 | `klua.find_executables(dir)` | array | 再帰的。ELF/Mach-O のマジックナンバーまたはいずれかの実行ビット。`.sha256 .sha256sum .sig .asc .md .txt .json .yaml .yml .pem .pub .html` をスキップ。ソート済み |
 | `klua.symlink(target, link)` | ok, err | POSIX シンボリックリンク。切れたリンクを含む既存エントリを置き換え、親ディレクトリを作成 |
@@ -111,6 +132,10 @@ v0.9.1 では既存の Lua シグネチャは変わりません。`klua.prompt`�
 local body, status, err = klua.http_get("https://api.github.com/...")
 -- err ~= nil  -> transport failure (status 0, body "")
 -- err == nil  -> status is the HTTP code; body is the response text
+
+local body, status, err = klua.http_post(
+    "https://api.osv.dev/v1/querybatch", json_payload, "application/json")
+-- http_get と同じ契約。klua audit が使用
 
 local location, status, err = klua.http_head_redirect(
     "https://github.com/user/repo/releases/latest")
@@ -267,6 +292,29 @@ local p = klua.platform()   -- { os = "linux"|"macos", arch = "x86_64"|"arm64" }
 ```
 
 アセットのスコアリングに使用される、コンパイル時の識別情報です。
+
+## 依存関係リゾルバー
+
+```lua
+local result, err = klua.dependencies.resolve(manifest, {
+    versions = {                      -- テスト用に候補を注入可能
+        ["gh:user/a"] = { "1.0.0", "1.2.0", "2.0.0" },
+    },
+})
+-- result.order       -> 依存が先のインストール順
+-- result.selected    -> ターゲット -> 選択バージョン
+-- result.system      -> システムパッケージ名
+-- result.constraints -> ターゲット -> { 制約 }
+
+klua.dependencies.satisfies("1.2.3", "^1.0.0")  -- true
+klua.dependencies.parse("gh:user/a@1.2.3")
+klua.dependencies.compare("1.2.0", "1.0.0")     -- > 0
+```
+
+リゾルバーは推移的な `depends:` を辿り、`^`、`~`、`>=`、`<=`、`=`、完全一致タグの
+制約を組み合わせ、インストール済みまたはリリースの互換バージョンを貪欲に選択し、
+循環を検出してトポロジカルソートします。スキームのない依存名はシステムパッケージの
+ままです。klua パッケージへの依存には `gh:` や `gl:` などの明示的なスキームが必要です。
 
 ## プロバイダー
 

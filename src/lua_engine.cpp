@@ -5,6 +5,7 @@
 #include "fsops.hpp"
 #include "http.hpp"
 #include "klua/embedded_assets.hpp"
+#include "lock.hpp"
 #include "paths.hpp"
 #include "serialize.hpp"
 #include "sys.hpp"
@@ -17,6 +18,7 @@
 #include <sstream>
 #include <stdexcept>
 #include <string>
+#include <vector>
 #include <tuple>
 
 namespace klua {
@@ -48,6 +50,22 @@ const char* platform_arch() {
 #else
     return "unknown";
 #endif
+}
+
+// Commands that can write packages.yaml, the store, ~/.local/bin or service
+// definitions. Read-only commands (list/info/search/audit/...) run unlocked.
+bool is_mutating_command(const std::string& name) {
+    static const char* const names[] = {
+        "install", "add", "remove", "run", "use", "cleanup", "sync", "upgrade",
+        "tap", "init-manifest", "pin", "unpin", "rollback", "autoremove",
+        "self-update", "export", "import", "services",
+    };
+    for (const char* candidate : names) {
+        if (name == candidate) {
+            return true;
+        }
+    }
+    return false;
 }
 
 } // namespace
@@ -88,6 +106,8 @@ void LuaEngine::bind_natives() {
     paths_table["packages"] = paths::packages_file().string();
     paths_table["lock"] = paths::lock_file().string();
     paths_table["taps"] = paths::taps_file().string();
+    paths_table["history"] = paths::history_file().string();
+    paths_table["lock_guard"] = paths::process_lock_file().string();
     k["paths"] = paths_table;
 
     // Logging primitives (all output is English, per project policy).
@@ -99,6 +119,35 @@ void LuaEngine::bind_natives() {
     });
     k.set_function("error", [](const std::string& message) {
         print_error(message);
+    });
+    // Some policy messages (the English/format guardrail) must appear verbatim
+    // and must not inherit the usual "warning: " prefix.
+    k.set_function("warn_exact", [](const std::string& message) {
+        std::cerr << message << '\n';
+    });
+
+    // RAII advisory lock around every state-changing Lua command. Nested calls
+    // are no-ops so dependency installs share the command-level lock.
+    k.set_function("with_lock", [this](sol::function callback) -> int {
+        std::string error;
+        locking::ProcessLock lock{paths::process_lock_file().string(), error};
+        if (!lock.ok()) {
+            print_error(error);
+            return 1;
+        }
+        if (!callback.valid()) {
+            print_error("with_lock: callback must be a function");
+            return 1;
+        }
+        sol::protected_function protected_callback{callback};
+        auto result = protected_callback();
+        if (!result.valid()) {
+            sol::error err = result;
+            print_error(err.what());
+            return 1;
+        }
+        sol::object value = result;
+        return value.is<int>() ? value.as<int>() : 0;
     });
 
     // Filesystem primitives (RAII, std::filesystem only).
@@ -181,6 +230,19 @@ void LuaEngine::bind_natives() {
                    [](const std::string& url)
                        -> std::tuple<std::string, long, sol::optional<std::string>> {
                        const http::Response response = http::get(url);
+                       if (!response.error.empty()) {
+                           return {std::string{}, 0L, response.error};
+                       }
+                       return {response.body, response.status, sol::nullopt};
+                   });
+
+    // JSON POST for Lua-built payloads (OSV batch audits): returns
+    // (body, status, err). POST redirects are intentionally not followed.
+    k.set_function("http_post",
+                   [](const std::string& url, const std::string& body,
+                      const std::string& content_type)
+                       -> std::tuple<std::string, long, sol::optional<std::string>> {
+                       const http::Response response = http::post(url, body, content_type);
                        if (!response.error.empty()) {
                            return {std::string{}, 0L, response.error};
                        }
@@ -407,6 +469,37 @@ void LuaEngine::bind_natives() {
                        return {false, error};
                    });
 
+    k.set_function("rename",
+                   [](const std::string& src, const std::string& dest)
+                       -> std::tuple<bool, sol::optional<std::string>> {
+                       std::string error;
+                       if (fsops::rename_replace(src, dest, error)) {
+                           return {true, sol::nullopt};
+                       }
+                       return {false, error};
+                   });
+
+    k.set_function("temp_path_near",
+                   [](const std::string& dest)
+                       -> std::tuple<std::string, sol::optional<std::string>> {
+                       std::string error;
+                       const std::string path = fsops::temp_path_near(dest, error);
+                       if (error.empty()) {
+                           return {path, sol::nullopt};
+                       }
+                       return {std::string{}, error};
+                   });
+
+    k.set_function("exe_path",
+                   []() -> std::tuple<std::string, sol::optional<std::string>> {
+                       std::string error;
+                       const std::string path = fsops::executable_path(error);
+                       if (error.empty()) {
+                           return {path, sol::nullopt};
+                       }
+                       return {std::string{}, error};
+                   });
+
     // Executable candidates inside a directory tree (array of paths).
     k.set_function("find_executables", [this](const std::string& dir) {
         sol::table result = lua_.create_table();
@@ -505,19 +598,37 @@ int LuaEngine::run_command(const std::string& name, const std::vector<std::strin
         args_table[static_cast<int>(i + 1)] = args[i];
     }
 
-    sol::protected_function fn = handler.as<sol::protected_function>();
-    auto result = fn(args_table);
-    if (!result.valid()) {
-        sol::error err = result;
+    // One RAII lock per mutating command. Nested Lua with_lock calls (from
+    // custom providers or dependency installs) are no-ops by design.
+    auto invoke = [this, handler, args_table, name]() -> int {
+        sol::protected_function fn = handler.as<sol::protected_function>();
+        auto result = fn(args_table);
+        if (!result.valid()) {
+            sol::error err = result;
+            print_error(std::string{"command '"} + name + "' failed: " + err.what());
+            return 1;
+        }
+        sol::object ret = result;
+        return ret.is<int>() ? ret.as<int>() : 0;
+    };
+
+    if (!is_mutating_command(name)) {
+        return invoke();
+    }
+
+    sol::function with_lock = lua_["klua"]["with_lock"];
+    if (!with_lock.valid()) {
+        print_error("klua.with_lock is unavailable");
+        return 1;
+    }
+    auto locked_result = with_lock(invoke);
+    if (!locked_result.valid()) {
+        sol::error err = locked_result;
         print_error(std::string{"command '"} + name + "' failed: " + err.what());
         return 1;
     }
-
-    sol::object ret = result;
-    if (ret.is<int>()) {
-        return ret.as<int>();
-    }
-    return 0;
+    sol::object ret = locked_result;
+    return ret.is<int>() ? ret.as<int>() : 0;
 }
 
 void LuaEngine::set_cli_flags(const CliFlags& flags) {
@@ -530,6 +641,8 @@ void LuaEngine::set_cli_flags(const CliFlags& flags) {
     table["latest"] = flags.latest;
     table["upgrade"] = flags.upgrade;
     table["dry_run"] = flags.dry_run;
+    table["purge"] = flags.purge;
+    table["force"] = flags.force;
 }
 
 } // namespace klua
