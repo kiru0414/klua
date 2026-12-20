@@ -177,7 +177,7 @@ check "upgrade target exits 0" 0 $?
 expect_output "upgrade reports version change" "upgraded gh:jqlang/jq: jq-1.7.1 -> jq-"
 
 # --- sync: default source -----------------------------------------------------------
-run sync
+run sync --force
 check "sync default exits 0" 0 $?
 expect_output "sync deduplicated count" "syncing 2 package(s)"
 expect_output "sync complete" "sync complete: 2 package(s)"
