@@ -4809,7 +4809,7 @@ function klua.commands.search(args)
                 base_reachable = true
                 local doc, parse_err = klua.yaml_parse(body)
                 if doc and type(doc) == "table" then
-                    for alias, target in pairs(doc) do
+                    for alias, target in pairs(shard_entries(doc)) do
                         if type(alias) == "string" and type(target) == "string"
                             and aliases[alias] == nil then
                             aliases[alias] = target
