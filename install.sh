@@ -30,9 +30,20 @@ echo "Installed klua to $INSTALL_DIR/klua"
 case ":$PATH:" in
   *":$INSTALL_DIR:"*) ;;
   *)
-    echo ""
-    echo "Note: $INSTALL_DIR is not in your PATH."
-    echo "Add this to your ~/.zshrc or ~/.bashrc:"
-    echo "  export PATH=\"$INSTALL_DIR:\$PATH\""
+    case "${SHELL:-}" in
+      */zsh)  RC_FILE="$HOME/.zshrc" ;;
+      */bash) RC_FILE="$HOME/.bashrc" ;;
+      *)      RC_FILE="$HOME/.profile" ;;
+    esac
+
+    EXPORT_LINE="export PATH=\"$INSTALL_DIR:\$PATH\""
+
+    if [ ! -f "$RC_FILE" ] || ! grep -Fq "$INSTALL_DIR" "$RC_FILE"; then
+      echo "" >> "$RC_FILE"
+      echo "# Added by klua installer" >> "$RC_FILE"
+      echo "$EXPORT_LINE" >> "$RC_FILE"
+      echo "Added $INSTALL_DIR to PATH in $RC_FILE"
+    fi
+
+    echo "Please restart your terminal or run: source $RC_FILE"
     ;;
-esac
