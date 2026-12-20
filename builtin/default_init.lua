@@ -7227,8 +7227,11 @@ function klua.commands.audit(args)
     end
     local queries = {}
     for _, entry in ipairs(entries) do
+        -- OSV has no generic "GitHub" ecosystem. Querying by package name and
+        -- version without an ecosystem is valid and matches advisory data
+        -- across ecosystems; the previous hard-coded value caused HTTP 400.
         queries[#queries + 1] = '{"package":{"name":' .. json_quote(entry.name)
-            .. ',"ecosystem":"GitHub"},"version":' .. json_quote(entry.version) .. "}"
+            .. '},"version":' .. json_quote(entry.version) .. "}"
     end
     local payload = '{"queries":[' .. table.concat(queries, ",") .. "]}"
     local endpoint = strip_trailing_slash(klua.osv_api) .. "/querybatch"
@@ -7238,17 +7241,26 @@ function klua.commands.audit(args)
         return 1
     end
     if status ~= 200 then
-        klua.error("audit: OSV returned HTTP " .. tostring(status))
+        local detail = tostring(body or "")
+        detail = string.gsub(detail, "%s+", " ")
+        if #detail > 500 then
+            detail = string.sub(detail, 1, 500) .. "..."
+        end
+        if detail == "" then
+            detail = "(empty response body)"
+        end
+        klua.error("audit: OSV returned HTTP " .. tostring(status) .. ": " .. detail)
         return 1
     end
     local doc, parse_err = klua.json_parse(body)
-    if not doc or type(doc.responses) ~= "table" then
+    local responses = type(doc) == "table" and (doc.results or doc.responses) or nil
+    if type(responses) ~= "table" then
         klua.error("audit: could not parse OSV response: " .. tostring(parse_err))
         return 1
     end
     local total = 0
     for index, entry in ipairs(entries) do
-        local response = doc.responses[index] or {}
+        local response = responses[index] or {}
         local vulns = type(response.vulns) == "table" and response.vulns or {}
         if #vulns == 0 then
             klua.info(entry.target .. ": no known vulnerabilities")
