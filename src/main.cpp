@@ -448,17 +448,17 @@ int main(int argc, char** argv) {
 
     auto* doctor = app.add_subcommand("doctor", "Diagnose the klua installation and PATH setup");
     add_fetch_flags(doctor);
-
+    bool sync_force = false;
     auto* sync = app.add_subcommand("sync", "Install everything declared in a local or remote YAML source");
     sync->add_option("source", args.sync_source, "Local path or URL of the YAML source");
-    add_fetch_flags(sync);
     add_lock_flags(sync);
     add_yes_flag(sync);
     add_purge_flag(sync);
+    sync->add_flag("--force", sync_force,
+                   "Link even when a command would shadow a system/protected binary");    add_fetch_flags(sync);
+    
     sync->add_flag("--dry-run", dry_run,
                    "Preview actions without downloading, linking or writing the lockfile");
-    sync->add_flag("--force", sync_force,
-                   "Link even when a command would shadow a system/protected binary");
 
     auto* upgrade = app.add_subcommand("upgrade", "Upgrade installed packages");
     upgrade->add_option("targets", args.upgrade_targets, "Packages to upgrade (default: all)");
