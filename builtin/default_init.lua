@@ -5351,7 +5351,7 @@ function klua.commands.sync(args)
 
     snapshot_state("sync: " .. source)
     local saved = klua.install_opts
-    klua.install_opts = { force = false, link = true, _dependency_seen = {} }
+    klua.install_opts = { force = flags.force == true, link = true, _dependency_seen = {} }
     if dry_run() then
         dry_run_notice("would sync " .. #packages .. " package(s)")
     else
