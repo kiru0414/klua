@@ -187,6 +187,7 @@ httplib::Client make_client(const Url& url) {
         base += ":" + std::to_string(url.port);
     }
     httplib::Client client{base};
+    client.set_url_encode(false);
     client.set_connection_timeout(30, 0);
     client.set_read_timeout(300, 0);
     client.set_write_timeout(120, 0);
