@@ -69,6 +69,21 @@ jobs:
       - name: v0.9.1 tests (system tracking, API-free discovery, link safety)
         run: bash tests/test_v091.sh
 
+      - name: Package Linux artifact
+        if: success()
+        run: |
+          mkdir -p dist
+          tar -czf "dist/klua-linux-x86_64.tar.gz" \
+            -C build klua \
+            -C "$GITHUB_WORKSPACE" README.md LICENSE
+
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: klua-linux-x86_64
+          path: dist/klua-linux-x86_64.tar.gz
+          if-no-files-found: error
+
   build-macos:
     name: Build (macOS arm64)
     runs-on: macos-15
@@ -88,3 +103,48 @@ jobs:
           ./build/klua --version
           ./build/klua repair
           ./build/klua list
+
+      - name: Package macOS artifact
+        if: success()
+        run: |
+          mkdir -p dist
+          tar -czf "dist/klua-macos-arm64.tar.gz" \
+            -C build klua \
+            -C "$GITHUB_WORKSPACE" README.md LICENSE
+
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: klua-macos-arm64
+          path: dist/klua-macos-arm64.tar.gz
+          if-no-files-found: error
+
+  nightly:
+    name: Publish nightly
+    needs: [test, build-macos]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Generate SHA-256 checksums
+        run: |
+          cd dist
+          sha256sum *.tar.gz > checksums.txt
+
+      - name: Publish nightly release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: nightly
+          name: Nightly
+          prerelease: true
+          make_latest: false
+          files: |
+            dist/*.tar.gz
+            dist/checksums.txt
+          fail_on_unmatched_files: true
