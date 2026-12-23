@@ -457,6 +457,8 @@ int main(int argc, char** argv) {
     add_purge_flag(sync);
     sync->add_flag("--dry-run", dry_run,
                    "Preview actions without downloading, linking or writing the lockfile");
+    sync->add_flag("--force", sync_force,
+                   "Link even when a command would shadow a system/protected binary");
 
     auto* upgrade = app.add_subcommand("upgrade", "Upgrade installed packages");
     upgrade->add_option("targets", args.upgrade_targets, "Packages to upgrade (default: all)");
@@ -622,8 +624,7 @@ int main(int argc, char** argv) {
     engine.set_cli_flags(klua::CliFlags{no_cache, skip_checksum, locked, lock,
                                         assume_yes, run_latest, run_upgrade,
                                         dry_run || install_dry_run, purge,
-                                        install_force || init_manifest_force || extension_force});
-
+                                        install_force || init_manifest_force || extension_force || sync_force});
     // Dispatch the parsed subcommand into the Lua layer.
     if (run->parsed()) {
         return engine.run_command("run", run->remaining());
