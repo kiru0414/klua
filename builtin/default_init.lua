@@ -5762,7 +5762,17 @@ snapshot_state = function(label)
         return 0
     end
     local doc = load_history()
-    local key = tostring(os.time()) .. "-" .. tostring(#doc.snapshots + 1)
+    local existing = 0
+    for _ in pairs(doc.snapshots) do
+        existing = existing + 1
+    end
+    local now = tostring(os.time())
+    local sequence = existing + 1
+    local key = now .. "-" .. tostring(sequence)
+    while doc.snapshots[key] ~= nil do
+        sequence = sequence + 1
+        key = now .. "-" .. tostring(sequence)
+    end
     local links = {}
     for _, entry in ipairs(klua.list_dir(klua.paths.bin)) do
         if not entry.is_dir then
@@ -6904,6 +6914,22 @@ local function expand_service_value(value, store_dir)
     return expand_home(expanded)
 end
 
+-- Quote one ExecStart= word using systemd's own escaping rules instead of
+-- POSIX shell single-quoting. Tokens with only safe characters stay unquoted.
+local function systemd_quote(value)
+    local text = tostring(value)
+    if text ~= "" and string.find(text, "^[%w_./:@+=,%-]+$") then
+        return text
+    end
+    text = string.gsub(text, "%%", "%%%%")
+    text = string.gsub(text, "%$", "$$")
+    text = string.gsub(text, "\\", "\\\\")
+    text = string.gsub(text, '"', '\\"')
+    text = string.gsub(text, "\n", "\\n")
+    text = string.gsub(text, "\t", "\\t")
+    return '"' .. text .. '"'
+end
+
 local function write_systemd_unit(label, definition, store_dir)
     local name = unit_name(label, definition.name)
     local path = expand_home("~/.config/systemd/user/") .. name
@@ -6912,7 +6938,7 @@ local function write_systemd_unit(label, definition, store_dir)
     if type(definition.args) == "table" then
         local parts = {}
         for _, arg in ipairs(definition.args) do
-            parts[#parts + 1] = shq(expand_service_value(arg, store_dir))
+            parts[#parts + 1] = systemd_quote(expand_service_value(arg, store_dir))
         end
         args = #parts > 0 and (" " .. table.concat(parts, " ")) or ""
     end
@@ -6924,7 +6950,7 @@ local function write_systemd_unit(label, definition, store_dir)
         "[Service]",
         "Type=simple",
         "WorkingDirectory=" .. store_dir,
-        "ExecStart=" .. exec .. args,
+        "ExecStart=" .. systemd_quote(exec) .. args,
         "Restart=on-failure",
         "",
         "[Install]",
@@ -7059,12 +7085,14 @@ local function run_service_command(def, action)
         end
     end
     local name = unit_name(label, def.name)
-    if action == "enable" then
+    if action == "enable" or action == "start" or action == "restart" then
         local path, err = write_systemd_unit(label, definition, def.store_dir)
         if not path then
             return 1, err
         end
         klua.exec("systemctl --user daemon-reload")
+    end
+    if action == "enable" then
         return klua.exec("systemctl --user enable " .. shq(name)), name
     elseif action == "disable" then
         return klua.exec("systemctl --user disable " .. shq(name)), name
