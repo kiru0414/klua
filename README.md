@@ -11,7 +11,7 @@ HTTP requests, archive handling, filesystem operations, and YAML/JSON parsing ru
 ## Install
 
 ```sh
-curl -fsSL [https://raw.githubusercontent.com/kiru0414/klua/main/install.sh](https://raw.githubusercontent.com/kiru0414/klua/main/install.sh) | bash
+curl -fsSL https://raw.githubusercontent.com/kiru0414/klua/main/install.sh | bash
 ```
 
 Make sure `~/.local/bin` is on your `PATH`:
@@ -46,7 +46,7 @@ On Windows, build inside WSL.
 ## Basic usage
 
 ```sh
-klua tap add [https://example.com/klua-registry](https://example.com/klua-registry)
+klua tap add https://example.com/klua-registry
 klua install fd
 klua install gh:jqlang/jq@jq-1.7.1
 klua run jq --version
