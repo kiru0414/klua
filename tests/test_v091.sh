@@ -252,7 +252,7 @@ chmod +x "$STUBS"/*
 # --- version and system tracking --------------------------------------------
 run --version
 check "--version exits 0" 0 $?
-expect_output "version is 1.0.0" "klua 1.0.0"
+expect_output "version is 1.0.0" "klua 1.0.2"
 
 : > "$CMD_LOG"
 rm -f "$PKG_MARKER"
