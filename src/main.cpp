@@ -22,6 +22,21 @@
 #include <string>
 #include <vector>
 
+#if defined(__linux__)
+constexpr const char* KLUA_OS = "linux";
+#elif defined(__APPLE__)
+constexpr const char* KLUA_OS = "macos";
+#else
+constexpr const char* KLUA_OS = "posix";
+#endif
+
+#if defined(__x86_64__) || defined(_M_X64)
+constexpr const char* KLUA_ARCH = "x86_64";
+#elif defined(__aarch64__) || defined(_M_ARM64)
+constexpr const char* KLUA_ARCH = "arm64";
+#else
+constexpr const char* KLUA_ARCH = "unknown";
+#endif
 namespace fs = std::filesystem;
 
 namespace {
@@ -350,7 +365,10 @@ struct CommandArgs {
 
 int main(int argc, char** argv) {
     CLI::App app{"klua -- a fast, self-healing package manager (C++20 + Lua 5.4)"};
-    app.set_version_flag("--version", std::string{"klua "} + KLUA_VERSION);
+    app.set_version_flag(
+        "--version",
+        std::string{"klua "} + KLUA_VERSION + " (" + KLUA_OS + "-" + KLUA_ARCH + ")\n"
+        "Copyright (C) 2026 kiru0414. MIT License.");
     app.require_subcommand(1);
 
     CommandArgs args;
