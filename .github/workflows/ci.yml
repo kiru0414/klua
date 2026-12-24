@@ -77,7 +77,7 @@ jobs:
             -C build klua \
             -C "$GITHUB_WORKSPACE" README.md LICENSE
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: success()
         with:
           name: klua-linux-x86_64
@@ -112,7 +112,7 @@ jobs:
             -C build klua \
             -C "$GITHUB_WORKSPACE" README.md LICENSE
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: success()
         with:
           name: klua-macos-arm64
