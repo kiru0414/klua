@@ -5,7 +5,9 @@ A package manager built with **C++20** and **Lua 5.4** (sol2) for **Linux and ma
 
 HTTP requests, archive handling, filesystem operations, and YAML/JSON parsing run in C++20, while package resolution, providers, and lifecycle hooks are scripted in Lua. Packages are extracted into a versioned store (`~/.local/share/klua/store/...`), `~/.local/bin` holds symlinks to selected executables, and `~/.config/klua/init.lua` can customize behavior on top of the embedded baseline.
 
-> **Term**
+
+> **Demo**
+
 ![klua demo](docs/asset/demo.svg)
 
 ## Install
