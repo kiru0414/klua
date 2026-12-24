@@ -1,30 +1,73 @@
 ![](docs/asset/logo-1.svg)
 # klua
 
-A fast, zero-dependency, self-healing package manager built with **C++20** and
-**Lua 5.4** (sol2), targeting **Linux and macOS**.
+A package manager built with **C++20** and **Lua 5.4** (sol2) for **Linux and macOS** (POSIX targets).
 
-> **Safer than Homebrew, simpler than Nix, and infinitely hackable in Lua.**
+HTTP requests, archive handling, filesystem operations, and YAML/JSON parsing run in C++20, while package resolution, providers, and lifecycle hooks are scripted in Lua. Packages are extracted into a versioned store (`~/.local/share/klua/store/...`), `~/.local/bin` holds symlinks to selected executables, and `~/.config/klua/init.lua` can customize behavior on top of the embedded baseline.
 
+> **Term**
 ![klua demo](docs/asset/demo.svg)
 
-Heavy lifting (HTTP, extraction, filesystem, YAML) lives in native C++20;
-resolution logic, providers and lifecycle hooks are extensible in Lua.
-Packages stay in an isolated per-package store, shared libraries never pollute
-`~/.local/bin`, PATH conflicts are detected before any symlink is created, and
-your `init.lua` can evolve every provider or command without recompiling.
-
 ## Install
+
 ```sh
-curl -fsSL https://raw.githubusercontent.com/kiru0414/klua/main/install.sh | bash
+curl -fsSL [https://raw.githubusercontent.com/kiru0414/klua/main/install.sh](https://raw.githubusercontent.com/kiru0414/klua/main/install.sh) | bash
 ```
+
+Make sure `~/.local/bin` is on your `PATH`:
+
+```sh
+export PATH="$HOME/.local/bin:$PATH"
+```
+
+At runtime, `tar` is required for archive extraction (`unzip` is used for `.zip` assets).
+
+## Build from source
+
+Requirements: CMake >= 3.24, a C++20 compiler (GCC 11+ / Clang 14+), `git`, and OpenSSL development headers (`libssl-dev` on Debian/Ubuntu, `brew install openssl@3` on macOS). Additional libraries (Lua 5.4, sol2, CLI11, yaml-cpp, nlohmann/json, cpp-httplib) are fetched by CMake during configuration.
+
+```sh
+git clone https://github.com/kiru0414/klua.git
+cd klua
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build -j
+./build/klua --version
+```
+Static Linux build:
+
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_EXE_LINKER_FLAGS=-static -DOPENSSL_USE_STATIC_LIBS=ON
+cmake --build build -j
+```
+
+On Windows, build inside WSL.
+
+## Basic usage
+
+```sh
+klua tap add [https://example.com/klua-registry](https://example.com/klua-registry)
+klua install fd
+klua install gh:jqlang/jq@jq-1.7.1
+klua run jq --version
+klua list
+klua sync
+klua upgrade
+klua remove fd
+```
+
+## Key behaviors
+
+- **Isolated store & link guards:** Binaries and libraries live under `~/.local/share/klua/store/...`; shared/static libraries are not symlinked into `~/.local/bin`, and PATH/protected-command checks run before linking (`--force` and `--as NAME` are supported).
+- **Checksum & lockfile support:** SHA-256 checksums (`.sha256`, `.sha256sum`, `checksums.txt`) are verified before extraction (`--skip-checksum` to bypass), and `packages.lock.yaml` supports `--lock` / `--locked` workflows.
+- **Customizable & recoverable `init.lua`:** Custom providers and command handlers can be added in `~/.config/klua/init.lua`. If `init.lua` errors on startup, klua falls back to the embedded baseline; `klua repair` backs up the existing file (`init.lua.bak.<timestamp>`) before restoring the baseline (`--dry-run` / `--diff` previews changes).
 
 ## Documentation
 
-- [Getting started](docs/getting-started.md) — installation, XDG paths, CLI, shell integration, self-healing
-- [klua.yaml manifests](docs/klua-yaml.md) — assets, bins, configs, depends, hooks, services, build.steps
-- [Lua API reference](docs/lua-api.md) — native primitives, locking, dependency resolver, hooks, recipes
-- [Taps & registry](docs/taps-and-registry.md) — alias sharding, hosting a tap, contributing aliases
+- [Getting started](getting-started.md) — XDG paths, full CLI reference, self-healing, exit codes
+- [klua.yaml manifests](klua-yaml.md) — `assets`, `bins`, `configs`, `depends`, `build.steps`, `hooks`, `env`, `services`, `verify`
+- [Lua API reference](lua-api.md) — globals, filesystem/HTTP/process helpers, providers, command overrides
+- [Taps & registry](taps-and-registry.md) — alias sharding, shard cache, hosting a tap, contributing aliases
 
 ## Design philosophy
 
