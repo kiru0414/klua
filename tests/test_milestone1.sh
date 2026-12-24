@@ -51,7 +51,13 @@ run() { "$KLUA" "$@" >"$OUT" 2>&1; }
 # --- CLI basics -------------------------------------------------------------
 run --version
 check "--version exits 0" 0 $?
-expect_output "--version prints version" '^klua [0-9]+\.[0-9]+\.[0-9]+'
+if grep -Eq '^klua [0-9]+\.[0-9]+\.[0-9]+' "$OUT"; then
+    echo "ok:   --version prints version"
+    pass=$((pass + 1))
+else
+    echo "FAIL: --version prints version (missing pattern: ^klua [0-9]+\.[0-9]+\.[0-9]+)"
+    fail=$((fail + 1))
+fi
 
 run --help
 check "--help exits 0" 0 $?
