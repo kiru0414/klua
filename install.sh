@@ -47,3 +47,4 @@ case ":$PATH:" in
 
     echo "Please restart your terminal or run: source $RC_FILE"
     ;;
+esac
