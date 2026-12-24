@@ -8,7 +8,7 @@ set(CMAKE_WARN_DEPRECATED OFF CACHE BOOL "" FORCE)
 set(CMAKE_POLICY_VERSION_MINIMUM 3.5 CACHE STRING "" FORCE)
 
 project(klua
-    VERSION 1.0.0
+    VERSION 1.0.2
     DESCRIPTION "A fast, self-healing package manager powered by C++20 and Lua 5.4"
     LANGUAGES C CXX)
 
