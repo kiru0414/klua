@@ -7201,13 +7201,16 @@ local function audit_entry(target)
         name = basename(repo)
         user = ""
     end
+    if type(name) ~= "string" or name == "" then
+        return nil
+    end
     local version = tag or current_version(target)
-    if not version or version == "" then
+    if type(version) ~= "string" or version == "" then
         return nil
     end
     return {
         target = target,
-        name = user ~= "" and (user .. "/" .. name) or name,
+        name = (type(user) == "string" and user ~= "") and (user .. "/" .. name) or name,
         version = version,
     }
 end
