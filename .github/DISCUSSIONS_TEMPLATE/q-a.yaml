@@ -1,0 +1,28 @@
+title: "[Q&A] "
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for asking! Please fill out the details below.
+        質問ありがとうございます！以下の項目をご記入ください。
+
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating System / 使用しているOS
+      options:
+        - Windows
+        - macOS
+        - Linux
+        - Other / その他
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Details / 困っていること・詳細
+      description: Please describe your issue or paste error messages. / 具体的な状況やエラー文を貼り付けてください。
+    validations:
+      required: true
