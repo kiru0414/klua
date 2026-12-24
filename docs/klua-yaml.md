@@ -14,11 +14,10 @@ the release), not only for scheme targets. If the file exists and parses, it
 overrides the release heuristics. If it is missing, invalid, or comment-only,
 klua silently falls back to asset scoring.
 
-> **Safer than Homebrew, simpler than Nix, and infinitely hackable in Lua.**
-> A manifest only describes what lives in the isolated store; the core decides
-> *how* it is exposed: library files stay in the store, PATH conflicts are
-> checked before every symlink, downloads are checksum-verified, and Lua hooks
-> can refine the policy.
+A manifest only describes what lives in the isolated store; the core decides
+*how* it is exposed: library files stay in the store, PATH conflicts are
+checked before every symlink, downloads are checksum-verified, and Lua hooks
+can refine the policy.
 
 ## v0.4.0+ manifest integration
 

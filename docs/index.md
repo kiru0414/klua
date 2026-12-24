@@ -3,10 +3,8 @@
 ![](asset/logo-1.svg)
 # klua
 
-A fast, zero-dependency, self-healing package manager built with **C++20** and
+A lightweight, self-healing package manager built with **C++20** and
 **Lua 5.4** (sol2), targeting **Linux and macOS**.
-
-> **Safer than Homebrew, simpler than Nix, and infinitely hackable in Lua.**
 
 Heavy lifting (HTTP, extraction, filesystem, YAML) lives in native C++20;
 resolution logic, providers and lifecycle hooks are extensible in Lua.
@@ -58,7 +56,7 @@ curl -fsSL https://raw.githubusercontent.com/kiru0414/klua/main/install.sh | bas
 - **Parallel by default.** Registry shard fetches and multi-package archive
   downloads share a bounded C++20 worker pool (at most eight requests at a
   time), with results returned in input order.
-- **Self-evolving Lua customization.** The embedded baseline is always the
+- **Customizable in Lua.** The embedded baseline is always the
   fallback; your `init.lua` can override providers, command handlers and
   linking policy at runtime. `klua repair` now backs up custom Lua instead of
   silently destroying it.
@@ -188,7 +186,7 @@ releases:
   `init.lua.bak.<timestamp>` and prints the path; `--dry-run` / `--diff`
   shows the backup path and a unified diff without changing any files.
 
-**v0.5.0 — zero-rate-limit resolution, shard cache & checksums**
+**v0.5.0 — API-free GitHub resolution, shard cache & checksums**
 
 - GitHub installs no longer call `api.github.com` first: a HEAD redirect on
   `https://github.com/<user>/<repo>/releases/latest` yields the tag, and
@@ -445,5 +443,5 @@ and `klua.lockfile` exposes the parsed lock entries plus
 `require/get/record/verify/save/prune` helpers. Set `klua.install_opts =
 { force = ..., link = ..., as = ... }` in a custom handler to control conflict
 overrides, rename the primary link, or request a store-only (run-only)
-install. This is the "self-evolving" part: rebind `klua.commands.<name>` or
+install. You can rebind `klua.commands.<name>` or
 register a provider in `init.lua` and the CLI immediately behaves differently.

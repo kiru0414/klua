@@ -4,8 +4,6 @@ klua is a self-healing package manager: a C++20 core does the heavy lifting
 (HTTP, extraction, filesystem, YAML/JSON parsing), Lua 5.4 does the thinking
 (providers, resolution, lifecycle hooks). Linux and macOS only.
 
-> **Safer than Homebrew, simpler than Nix, and infinitely hackable in Lua.**
-
 That means an isolated store per package version, no shared library pollution
 in `~/.local/bin`, automatic PATH conflict protection before every symlink,
 and a Lua `init.lua` you can evolve at any time — with `klua repair` backing up
@@ -82,7 +80,7 @@ characters of the SHA-256 of the full canonical URL, which keeps same-named
   silently overwriting your system.
 - **Reproducible installs:** `sync --lock` records versions, URLs and digests;
   `sync --locked` reuses them without release discovery and refuses mismatches.
-- **Self-evolving Lua customization:** `init.lua` can replace providers and
+- **Customizable in Lua:** `init.lua` can replace providers and
   command handlers; the embedded baseline is always the safe fallback.
 
 ## CLI
