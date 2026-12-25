@@ -11,7 +11,7 @@ HTTP requests, archive handling, filesystem operations, and YAML/JSON parsing ru
 > **attention**
 
 A static binary is roughly **7MB**.
-A Dynamic binary is roughly **1.12MB**.
+A dynamic binary is roughly **1.12MB**.
 
 ## Install
 
