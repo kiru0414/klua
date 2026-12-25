@@ -303,10 +303,20 @@ validate_manifest_doc = function(doc)
         return false
     end
     local known = {
-        assets = true, bins = true, configs = true, build = true,
-        depends = true, env = true, services = true, hooks = true,
-        lifecycle = true, audit = true, version = true, name = true,
-        verify = true, _raw = true,
+        assets = true,
+        bins = true,
+        configs = true,
+        build = true,
+        depends = true,
+        env = true,
+        services = true,
+        hooks = true,
+        lifecycle = true,
+        audit = true,
+        version = true,
+        name = true,
+        verify = true,
+        _raw = true,
     }
     local function check_node(node)
         if type(node) == "string" then
@@ -464,29 +474,93 @@ end
 
 local CORE_COMMANDS = {
     -- shells and coreutils
-    sh = true, bash = true, zsh = true, fish = true, dash = true, ksh = true,
-    ls = true, cp = true, mv = true, rm = true, ln = true, mkdir = true,
-    rmdir = true, cat = true, echo = true, grep = true, sed = true, awk = true,
-    find = true, xargs = true, tar = true, gzip = true, gunzip = true,
-    bzip2 = true, xz = true, zstd = true, unzip = true, mount = true,
-    umount = true, kill = true, ps = true, chmod = true, chown = true,
+    sh = true,
+    bash = true,
+    zsh = true,
+    fish = true,
+    dash = true,
+    ksh = true,
+    ls = true,
+    cp = true,
+    mv = true,
+    rm = true,
+    ln = true,
+    mkdir = true,
+    rmdir = true,
+    cat = true,
+    echo = true,
+    grep = true,
+    sed = true,
+    awk = true,
+    find = true,
+    xargs = true,
+    tar = true,
+    gzip = true,
+    gunzip = true,
+    bzip2 = true,
+    xz = true,
+    zstd = true,
+    unzip = true,
+    mount = true,
+    umount = true,
+    kill = true,
+    ps = true,
+    chmod = true,
+    chown = true,
     -- network and transport
-    git = true, curl = true, wget = true, ssh = true, scp = true,
-    rsync = true, openssl = true,
+    git = true,
+    curl = true,
+    wget = true,
+    ssh = true,
+    scp = true,
+    rsync = true,
+    openssl = true,
     -- language runtimes and package managers
-    python = true, ["python3"] = true, pip = true, ["pip3"] = true,
-    node = true, npm = true, npx = true, perl = true, ruby = true,
-    php = true, java = true, javac = true,
+    python = true,
+    ["python3"] = true,
+    pip = true,
+    ["pip3"] = true,
+    node = true,
+    npm = true,
+    npx = true,
+    perl = true,
+    ruby = true,
+    php = true,
+    java = true,
+    javac = true,
     -- build toolchains
-    make = true, cmake = true, cc = true, gcc = true, ["g++"] = true,
-    clang = true, ["clang++"] = true, ld = true, ["pkg-config"] = true,
+    make = true,
+    cmake = true,
+    cc = true,
+    gcc = true,
+    ["g++"] = true,
+    clang = true,
+    ["clang++"] = true,
+    ld = true,
+    ["pkg-config"] = true,
     -- system / package managers
-    sudo = true, su = true, systemctl = true, pacman = true, apt = true,
-    ["apt-get"] = true, dnf = true, yum = true, apk = true, brew = true,
-    port = true, docker = true, podman = true, kubectl = true,
+    sudo = true,
+    su = true,
+    systemctl = true,
+    pacman = true,
+    apt = true,
+    ["apt-get"] = true,
+    dnf = true,
+    yum = true,
+    apk = true,
+    brew = true,
+    port = true,
+    docker = true,
+    podman = true,
+    kubectl = true,
     -- editors and pagers
-    vim = true, vi = true, nano = true, emacs = true, man = true,
-    less = true, more = true,
+    vim = true,
+    vi = true,
+    nano = true,
+    emacs = true,
+    man = true,
+    less = true,
+    more = true,
     -- never let a package shadow klua itself
     klua = true,
 }
@@ -831,7 +905,7 @@ local function score_asset(name, platform)
     local lower = string.lower(name)
 
     for _, suffix in ipairs(IGNORED_SUFFIXES) do
-        if string.sub(lower, -#suffix) == suffix then
+        if string.sub(lower, - #suffix) == suffix then
             return -1
         end
     end
@@ -1577,7 +1651,7 @@ local function install_payload(payload_path, asset_name, store_dir, preferred_na
             return 1
         end
         if not safe_link(store_dir .. "/" .. asset_name,
-                         klua.paths.bin .. "/" .. preferred_name, preferred_name) then
+                klua.paths.bin .. "/" .. preferred_name, preferred_name) then
             return 1
         end
     else
@@ -1749,7 +1823,7 @@ local function github_install(rest, target_key)
         klua.info("gh: using lockfile entry for " .. repo .. " " .. lock_entry.version)
         release = {
             tag_name = lock_entry.version,
-            assets = {{ name = lock_entry.asset, browser_download_url = lock_entry.url }},
+            assets = { { name = lock_entry.asset, browser_download_url = lock_entry.url } },
         }
     else
         -- Fail-safe 3-tier discovery: web HTML, Atom feed, then REST API.
@@ -1939,7 +2013,7 @@ local function gitlab_install(rest, target_key)
         release = {
             tag_name = lock_entry.version,
             assets = {
-                links = {{ name = lock_entry.asset, url = lock_entry.url }},
+                links = { { name = lock_entry.asset, url = lock_entry.url } },
             },
         }
     else
@@ -2188,7 +2262,7 @@ local function github_download_plan(rest, target_key)
     if lock_entry then
         release = {
             tag_name = lock_entry.version,
-            assets = {{ name = lock_entry.asset, browser_download_url = lock_entry.url }},
+            assets = { { name = lock_entry.asset, browser_download_url = lock_entry.url } },
         }
     else
         release = github_release_for(user, name, resolved_tag)
@@ -2234,7 +2308,7 @@ local function gitlab_download_plan(rest, target_key)
     if lock_entry then
         release = {
             tag_name = lock_entry.version,
-            assets = { links = {{ name = lock_entry.asset, url = lock_entry.url }} },
+            assets = { links = { { name = lock_entry.asset, url = lock_entry.url } } },
         }
     else
         release = gitlab_release_for(user, name, resolved_tag)
@@ -2372,8 +2446,14 @@ end
 -- ---------------------------------------------------------------------------
 
 local SYSTEM_SCHEMES = {
-    apt = true, ["apt-get"] = true, dnf = true, yum = true,
-    pacman = true, apk = true, brew = true, sys = true,
+    apt = true,
+    ["apt-get"] = true,
+    dnf = true,
+    yum = true,
+    pacman = true,
+    apk = true,
+    brew = true,
+    sys = true,
 }
 
 local SYSTEM_MANAGERS = {
@@ -2495,7 +2575,7 @@ local function detect_system_manager()
         klua.error("klua.system.manager must be a non-empty string")
         return nil
     end
-    for _, name in ipairs({"apt", "dnf", "yum", "pacman", "apk", "brew"}) do
+    for _, name in ipairs({ "apt", "dnf", "yum", "pacman", "apk", "brew" }) do
         local spec = SYSTEM_MANAGERS[name]
         if klua.exec("command -v " .. spec.probe .. " >/dev/null 2>&1") == 0 then
             return name
@@ -2823,7 +2903,7 @@ local function system_install(rest, target)
 end
 
 klua.register_provider("sys", system_install)
-for _, scheme in ipairs({"apt", "apt-get", "dnf", "yum", "pacman", "apk", "brew"}) do
+for _, scheme in ipairs({ "apt", "apt-get", "dnf", "yum", "pacman", "apk", "brew" }) do
     klua.register_provider(scheme, system_install)
 end
 
@@ -2859,7 +2939,7 @@ local function raw_dependency_items(manifest)
                 add(item)
             end
         else
-            for _, key in ipairs({"system", "packages"}) do
+            for _, key in ipairs({ "system", "packages" }) do
                 local group = value[key]
                 if type(group) == "string" then
                     add(group, nil, key == "system")
@@ -2926,7 +3006,7 @@ end
 local function compare_versions(a, b)
     local left, right = parse_semver(a), parse_semver(b)
     if left and right then
-        for _, field in ipairs({"major", "minor", "patch"}) do
+        for _, field in ipairs({ "major", "minor", "patch" }) do
             if left[field] ~= right[field] then
                 return left[field] < right[field] and -1 or 1
             end
@@ -3223,8 +3303,12 @@ klua.dependencies = {
         if not order then
             return nil, err
         end
-        return { order = order, selected = selected, system = systems,
-            constraints = constraints }
+        return {
+            order = order,
+            selected = selected,
+            system = systems,
+            constraints = constraints
+        }
     end,
     satisfies = constraint_matches,
     parse = parse_dependency,
@@ -4479,7 +4563,7 @@ function klua.commands.remove(args)
                     if not entry.is_dir then
                         local target = klua.readlink(entry.path)
                         if target and (target == base
-                            or string.sub(target, 1, #base + 1) == base .. "/") then
+                                or string.sub(target, 1, #base + 1) == base .. "/") then
                             local ok, err = klua.remove(entry.path)
                             if not ok then
                                 klua.error(tostring(err))
@@ -5145,9 +5229,9 @@ function klua.commands.doctor(args)
 
     local dirs = {
         { name = "config", path = klua.paths.config },
-        { name = "store", path = klua.paths.store },
-        { name = "bin", path = klua.paths.bin },
-        { name = "cache", path = klua.paths.cache },
+        { name = "store",  path = klua.paths.store },
+        { name = "bin",    path = klua.paths.bin },
+        { name = "cache",  path = klua.paths.cache },
     }
     for _, dir in ipairs(dirs) do
         if not klua.mkdir(dir.path) then
@@ -5699,511 +5783,511 @@ end
 -- ---------------------------------------------------------------------------
 
 do -- history, pins and shell integration locals stay scoped
-local function load_history()
-    local doc = { version = 1, snapshots = {} }
-    if not klua.file_exists(klua.paths.history) then
-        return doc
-    end
-    local body = klua.read_file(klua.paths.history) or ""
-    local parsed, err = klua.yaml_parse(body)
-    if err or type(parsed) ~= "table" then
-        klua.warn("ignoring unreadable history file: " .. tostring(err or "expected a mapping"))
-        return doc
-    end
-    if type(parsed.snapshots) == "table" then
-        for key, entry in pairs(parsed.snapshots) do
-            if type(key) == "string" and type(entry) == "table" then
-                doc.snapshots[key] = entry
-            end
+    local function load_history()
+        local doc = { version = 1, snapshots = {} }
+        if not klua.file_exists(klua.paths.history) then
+            return doc
         end
-    end
-    return doc
-end
-
-local function save_history(doc)
-    local keys = {}
-    for key in pairs(doc.snapshots) do
-        keys[#keys + 1] = key
-    end
-    table.sort(keys)
-    local lines = { "# Generated by klua rollback; do not edit by hand.", "version: 1", "snapshots:" }
-    for _, key in ipairs(keys) do
-        local entry = doc.snapshots[key]
-        lines[#lines + 1] = "  " .. yaml_quote(key) .. ":"
-        lines[#lines + 1] = "    key: " .. yaml_quote(tostring(entry.key or key))
-        lines[#lines + 1] = "    time: " .. yaml_quote(tostring(entry.time or ""))
-        lines[#lines + 1] = "    label: " .. yaml_quote(tostring(entry.label or ""))
-        lines[#lines + 1] = "    target: " .. yaml_quote(tostring(entry.target or ""))
-        lines[#lines + 1] = "    packages: " .. yaml_quote(tostring(entry.packages or ""))
-        lines[#lines + 1] = "    lock: " .. yaml_quote(tostring(entry.lock or ""))
-        if type(entry.links) == "table" and next(entry.links) then
-            lines[#lines + 1] = "    links:"
-            local names = {}
-            for name in pairs(entry.links) do
-                names[#names + 1] = name
-            end
-            table.sort(names)
-            for _, name in ipairs(names) do
-                lines[#lines + 1] = "      " .. yaml_quote(name) .. ": "
-                    .. yaml_quote(tostring(entry.links[name]))
-            end
+        local body = klua.read_file(klua.paths.history) or ""
+        local parsed, err = klua.yaml_parse(body)
+        if err or type(parsed) ~= "table" then
+            klua.warn("ignoring unreadable history file: " .. tostring(err or "expected a mapping"))
+            return doc
         end
-    end
-    local ok, err = klua.write_file(klua.paths.history, table.concat(lines, "\n") .. "\n")
-    if not ok then
-        klua.error("could not write history: " .. tostring(err))
-        return 1
-    end
-    return 0
-end
-
-snapshot_state = function(label)
-    if dry_run() then
-        return 0
-    end
-    local doc = load_history()
-    local existing = 0
-    for _ in pairs(doc.snapshots) do
-        existing = existing + 1
-    end
-    local now = tostring(os.time())
-    local sequence = existing + 1
-    local key = now .. "-" .. tostring(sequence)
-    while doc.snapshots[key] ~= nil do
-        sequence = sequence + 1
-        key = now .. "-" .. tostring(sequence)
-    end
-    local links = {}
-    for _, entry in ipairs(klua.list_dir(klua.paths.bin)) do
-        if not entry.is_dir then
-            local target = klua.readlink(entry.path)
-            if target and is_under_store(target) then
-                links[entry.name] = target
-            end
-        end
-    end
-    doc.snapshots[key] = {
-        key = key,
-        time = os.date("!%Y-%m-%dT%H:%M:%SZ"),
-        label = label or "",
-        target = (klua.install_opts or {})._current_target or "",
-        packages = klua.read_file(klua.paths.packages) or "",
-        lock = klua.read_file(klua.paths.lock) or "",
-        links = links,
-    }
-    local keys = {}
-    for snapshot_key in pairs(doc.snapshots) do
-        keys[#keys + 1] = snapshot_key
-    end
-    table.sort(keys)
-    while #keys > 20 do
-        doc.snapshots[table.remove(keys, 1)] = nil
-    end
-    return save_history(doc)
-end
-
-local function restore_snapshot(entry)
-    if dry_run() then
-        dry_run_notice("would restore snapshot " .. tostring(entry.key or ""))
-        return 0
-    end
-    if type(entry.packages) == "string" then
-        if not klua.write_file(klua.paths.packages, entry.packages) then
-            klua.error("could not restore packages.yaml from history")
-            return 1
-        end
-    end
-    if type(entry.lock) == "string" then
-        if not klua.write_file(klua.paths.lock, entry.lock) then
-            klua.error("could not restore packages.lock.yaml from history")
-            return 1
-        end
-    end
-    klua.lockfile.loaded = nil
-
-    for _, bin in ipairs(klua.list_dir(klua.paths.bin)) do
-        if not bin.is_dir then
-            local target = klua.readlink(bin.path)
-            if target and is_under_store(target) then
-                local ok, err = klua.remove(bin.path)
-                if not ok then
-                    klua.error(tostring(err))
-                    return 1
+        if type(parsed.snapshots) == "table" then
+            for key, entry in pairs(parsed.snapshots) do
+                if type(key) == "string" and type(entry) == "table" then
+                    doc.snapshots[key] = entry
                 end
             end
         end
+        return doc
     end
-    if type(entry.links) == "table" then
-        for name, target in pairs(entry.links) do
-            if klua.file_exists(target) or klua.is_dir(target) then
-                local ok, err = klua.symlink(target, klua.paths.bin .. "/" .. name)
-                if not ok then
-                    klua.error(tostring(err))
-                    return 1
+
+    local function save_history(doc)
+        local keys = {}
+        for key in pairs(doc.snapshots) do
+            keys[#keys + 1] = key
+        end
+        table.sort(keys)
+        local lines = { "# Generated by klua rollback; do not edit by hand.", "version: 1", "snapshots:" }
+        for _, key in ipairs(keys) do
+            local entry = doc.snapshots[key]
+            lines[#lines + 1] = "  " .. yaml_quote(key) .. ":"
+            lines[#lines + 1] = "    key: " .. yaml_quote(tostring(entry.key or key))
+            lines[#lines + 1] = "    time: " .. yaml_quote(tostring(entry.time or ""))
+            lines[#lines + 1] = "    label: " .. yaml_quote(tostring(entry.label or ""))
+            lines[#lines + 1] = "    target: " .. yaml_quote(tostring(entry.target or ""))
+            lines[#lines + 1] = "    packages: " .. yaml_quote(tostring(entry.packages or ""))
+            lines[#lines + 1] = "    lock: " .. yaml_quote(tostring(entry.lock or ""))
+            if type(entry.links) == "table" and next(entry.links) then
+                lines[#lines + 1] = "    links:"
+                local names = {}
+                for name in pairs(entry.links) do
+                    names[#names + 1] = name
                 end
-            else
-                klua.warn("history link target is gone: " .. tostring(target))
+                table.sort(names)
+                for _, name in ipairs(names) do
+                    lines[#lines + 1] = "      " .. yaml_quote(name) .. ": "
+                        .. yaml_quote(tostring(entry.links[name]))
+                end
             end
         end
-    end
-    return 0
-end
-
-function klua.commands.pin(args)
-    local target = args[1]
-    if not target then
-        klua.error("usage: klua pin <target> [version]")
-        return 1
-    end
-    if not check_target(target) then
-        return 0
-    end
-    local resolved = target
-    if not string.match(target, "^[%w][%w+_-]*:") then
-        local alias, err = resolve_versioned_alias(target)
-        if not alias then
-            klua.error(err or ("could not resolve '" .. target .. "'"))
+        local ok, err = klua.write_file(klua.paths.history, table.concat(lines, "\n") .. "\n")
+        if not ok then
+            klua.error("could not write history: " .. tostring(err))
             return 1
         end
-        resolved = alias
-    end
-    local base = split_at_tag(resolved)
-    local version = args[2] or current_version(base) or last_install_version
-    if not version or version == "" then
-        klua.error("pin: no version supplied and '" .. base .. "' is not installed")
-        return 1
-    end
-    local includes, packages, pins = load_packages_file()
-    local found = false
-    for _, existing in ipairs(packages) do
-        if existing == base then
-            found = true
-            break
-        end
-    end
-    if not found then
-        packages[#packages + 1] = base
-    end
-    pins[base] = { pin = true, version = version }
-    snapshot_state("pin: " .. base)
-    if not save_packages_file(includes, packages, pins) then
-        return 1
-    end
-    klua.info("pinned " .. base .. " -> " .. version)
-    return 0
-end
-
-function klua.commands.unpin(args)
-    local target = args[1]
-    if not target then
-        klua.error("usage: klua unpin <target>")
-        return 1
-    end
-    if not check_target(target) then
         return 0
     end
-    local resolved = target
-    if not string.match(target, "^[%w][%w+_-]*:") then
-        local alias, err = resolve_versioned_alias(target)
-        if not alias then
-            klua.error(err or ("could not resolve '" .. target .. "'"))
-            return 1
+
+    snapshot_state = function(label)
+        if dry_run() then
+            return 0
         end
-        resolved = alias
+        local doc = load_history()
+        local existing = 0
+        for _ in pairs(doc.snapshots) do
+            existing = existing + 1
+        end
+        local now = tostring(os.time())
+        local sequence = existing + 1
+        local key = now .. "-" .. tostring(sequence)
+        while doc.snapshots[key] ~= nil do
+            sequence = sequence + 1
+            key = now .. "-" .. tostring(sequence)
+        end
+        local links = {}
+        for _, entry in ipairs(klua.list_dir(klua.paths.bin)) do
+            if not entry.is_dir then
+                local target = klua.readlink(entry.path)
+                if target and is_under_store(target) then
+                    links[entry.name] = target
+                end
+            end
+        end
+        doc.snapshots[key] = {
+            key = key,
+            time = os.date("!%Y-%m-%dT%H:%M:%SZ"),
+            label = label or "",
+            target = (klua.install_opts or {})._current_target or "",
+            packages = klua.read_file(klua.paths.packages) or "",
+            lock = klua.read_file(klua.paths.lock) or "",
+            links = links,
+        }
+        local keys = {}
+        for snapshot_key in pairs(doc.snapshots) do
+            keys[#keys + 1] = snapshot_key
+        end
+        table.sort(keys)
+        while #keys > 20 do
+            doc.snapshots[table.remove(keys, 1)] = nil
+        end
+        return save_history(doc)
     end
-    local base = split_at_tag(resolved)
-    local includes, packages, pins = load_packages_file()
-    if not pins[base] then
-        klua.info("no pin found for " .. base)
+
+    local function restore_snapshot(entry)
+        if dry_run() then
+            dry_run_notice("would restore snapshot " .. tostring(entry.key or ""))
+            return 0
+        end
+        if type(entry.packages) == "string" then
+            if not klua.write_file(klua.paths.packages, entry.packages) then
+                klua.error("could not restore packages.yaml from history")
+                return 1
+            end
+        end
+        if type(entry.lock) == "string" then
+            if not klua.write_file(klua.paths.lock, entry.lock) then
+                klua.error("could not restore packages.lock.yaml from history")
+                return 1
+            end
+        end
+        klua.lockfile.loaded = nil
+
+        for _, bin in ipairs(klua.list_dir(klua.paths.bin)) do
+            if not bin.is_dir then
+                local target = klua.readlink(bin.path)
+                if target and is_under_store(target) then
+                    local ok, err = klua.remove(bin.path)
+                    if not ok then
+                        klua.error(tostring(err))
+                        return 1
+                    end
+                end
+            end
+        end
+        if type(entry.links) == "table" then
+            for name, target in pairs(entry.links) do
+                if klua.file_exists(target) or klua.is_dir(target) then
+                    local ok, err = klua.symlink(target, klua.paths.bin .. "/" .. name)
+                    if not ok then
+                        klua.error(tostring(err))
+                        return 1
+                    end
+                else
+                    klua.warn("history link target is gone: " .. tostring(target))
+                end
+            end
+        end
         return 0
     end
-    pins[base] = nil
-    snapshot_state("unpin: " .. base)
-    if not save_packages_file(includes, packages, pins) then
-        return 1
-    end
-    klua.info("unpinned " .. base)
-    return 0
-end
 
-function klua.commands.rollback(args)
-    if args[1] and not valid_text(args[1]) and not force_enabled() then
-        guardrail_skip(args[1])
-        return 0
-    end
-    local doc = load_history()
-    local keys = {}
-    for key in pairs(doc.snapshots) do
-        keys[#keys + 1] = key
-    end
-    table.sort(keys)
-    local selected
-    for index = #keys, 1, -1 do
-        local entry = doc.snapshots[keys[index]]
-        if not args[1] or entry.target == args[1] or entry.label == args[1] then
-            selected = keys[index]
-            break
-        end
-    end
-    if not selected then
-        klua.error("rollback: no matching snapshot found")
-        return 1
-    end
-    local entry = doc.snapshots[selected]
-    local flags = klua.cli_flags or {}
-    if not flags.yes and not flags.force
-        and not klua.confirm("rollback to snapshot " .. selected .. "? [y/N] ") then
-        klua.error("rollback cancelled")
-        return 1
-    end
-    klua.info("restoring snapshot " .. selected)
-    if restore_snapshot(entry) ~= 0 then
-        return 1
-    end
-    doc.snapshots[selected] = nil
-    if save_history(doc) ~= 0 then
-        return 1
-    end
-    klua.info("rollback complete")
-    return 0
-end
-
--- ---------------------------------------------------------------------------
--- completion / hook / env
--- ---------------------------------------------------------------------------
-
-local function completion_words()
-    local commands = {}
-    for name in pairs(klua.commands) do
-        commands[#commands + 1] = name
-    end
-    for _, alias in ipairs({ "i", "rm", "uninstall" }) do
-        commands[#commands + 1] = alias
-    end
-    table.sort(commands)
-    commands = dedupe(commands)
-
-    local flags = {
-        "--force", "--yes", "-y", "--purge", "--dry-run", "--as", "--select",
-        "--locked", "--lock", "--no-cache", "--skip-checksum", "--latest",
-        "--upgrade", "--diff", "--help", "--version",
-    }
-    local packages = {}
-    for _, package in ipairs(installed_packages()) do
-        packages[#packages + 1] = package.target
-    end
-    local _, declared = load_packages_file()
-    for _, target in ipairs(declared) do
-        packages[#packages + 1] = target
-    end
-    packages = dedupe(packages)
-    return commands, flags, packages
-end
-
-local function quoted_words(words)
-    local result = {}
-    for _, word in ipairs(words) do
-        result[#result + 1] = shq(word)
-    end
-    return table.concat(result, " ")
-end
-
-function klua.commands.completion(args)
-    local shell = args[1]
-    local commands, flags, packages = completion_words()
-    local all = {}
-    for _, word in ipairs(commands) do
-        all[#all + 1] = word
-    end
-    for _, word in ipairs(flags) do
-        all[#all + 1] = word
-    end
-    for _, word in ipairs(packages) do
-        all[#all + 1] = word
-    end
-
-    if shell == "bash" then
-        klua.info("# klua bash completion -- add to ~/.bashrc")
-        klua.info("_klua_completion() {")
-        klua.info("  local cur=\"${COMP_WORDS[COMP_CWORD]}\"")
-        klua.info("  local words=(" .. quoted_words(all) .. ")")
-        klua.info("  COMPREPLY=( $(compgen -W \"${words[*]}\" -- \"$cur\") )")
-        klua.info("}")
-        klua.info("complete -F _klua_completion klua")
-    elseif shell == "zsh" then
-        klua.info("#compdef klua")
-        klua.info("# klua zsh completion -- add to ~/.zshrc")
-        klua.info("_klua_completion() {")
-        klua.info("  local -a words")
-        klua.info("  words=(" .. quoted_words(all) .. ")")
-        klua.info("  _describe 'klua' words")
-        klua.info("}")
-        klua.info("compdef _klua_completion klua")
-    elseif shell == "fish" then
-        klua.info("# klua fish completion -- add to ~/.config/fish/completions/klua.fish")
-        klua.info("complete -c klua -f")
-        klua.info("complete -c klua -n '__fish_use_subcommand' -a " .. shq(table.concat(commands, " ")))
-        klua.info("complete -c klua -n '__fish_seen_subcommand_from " .. table.concat(commands, " ")
-            .. "' -a " .. shq(table.concat(flags, " ")))
-        klua.info("complete -c klua -n '__fish_seen_subcommand_from install add remove sync upgrade' -a "
-            .. shq(table.concat(packages, " ")))
-    else
-        klua.error("usage: klua completion <bash|zsh|fish>")
-        return 1
-    end
-    return 0
-end
-
-function klua.commands.hook(args)
-    local shell = args[1]
-    if shell == "bash" then
-        klua.info([[ # Add to ~/.bashrc:
-klua_hook() { eval "$(klua env)"; }
-PROMPT_COMMAND="klua_hook${PROMPT_COMMAND:+;$PROMPT_COMMAND}" ]])
-    elseif shell == "zsh" then
-        klua.info([[ # Add to ~/.zshrc:
-autoload -Uz add-zsh-hook
-klua_hook() { eval "$(klua env)"; }
-add-zsh-hook chpwd klua_hook ]])
-    elseif shell == "fish" then
-        klua.info([[ # Add to ~/.config/fish/config.fish:
-function __klua_env_hook --on-event fish_prompt
-    eval (command klua env)
-end ]])
-    else
-        klua.error("usage: klua hook <bash|zsh|fish>")
-        return 1
-    end
-    return 0
-end
-
-local function find_project_root()
-    local directory = normalize_dir(klua.cwd())
-    while true do
-        if klua.file_exists(directory .. "/.klua-version")
-            or klua.file_exists(directory .. "/klua.yaml") then
-            return directory
-        end
-        local parent = dirname(directory)
-        if not parent or parent == directory or parent == "" then
-            return nil
-        end
-        directory = normalize_dir(parent)
-    end
-end
-
-local function version_dir_for(base, version)
-    if not base or not version then
-        return nil
-    end
-    for _, entry in ipairs(sorted_versions(klua.list_dir(base))) do
-        if entry.name == version or string.match(entry.name, "^[vV]?(.+)$") == string.match(version, "^[vV]?(.+)$") then
-            return entry.path
-        end
-    end
-    return nil
-end
-
-local function project_env()
-    local root = find_project_root()
-    if not root then
-        return nil, nil, nil
-    end
-    local target, version
-    local version_file = klua.read_file(root .. "/.klua-version")
-    if version_file then
-        target, version = string.match(version_file, "^%s*([^%s@]+)@([^%s]+)")
+    function klua.commands.pin(args)
+        local target = args[1]
         if not target then
-            target = string.match(version_file, "^%s*([^%s]+)")
+            klua.error("usage: klua pin <target> [version]")
+            return 1
         end
-    end
-    local store_dir
-    if target then
+        if not check_target(target) then
+            return 0
+        end
         local resolved = target
         if not string.match(target, "^[%w][%w+_-]*:") then
             local alias, err = resolve_versioned_alias(target)
-            if alias then
-                resolved = alias
+            if not alias then
+                klua.error(err or ("could not resolve '" .. target .. "'"))
+                return 1
+            end
+            resolved = alias
+        end
+        local base = split_at_tag(resolved)
+        local version = args[2] or current_version(base) or last_install_version
+        if not version or version == "" then
+            klua.error("pin: no version supplied and '" .. base .. "' is not installed")
+            return 1
+        end
+        local includes, packages, pins = load_packages_file()
+        local found = false
+        for _, existing in ipairs(packages) do
+            if existing == base then
+                found = true
+                break
             end
         end
-        local scheme, rest = string.match(resolved, "^([%w][%w+_-]*):(.+)$")
-        if scheme then
-            local base = store_path_for(scheme, rest)
-            store_dir = version_dir_for(base, version)
-                or package_dir_for(scheme, rest)
+        if not found then
+            packages[#packages + 1] = base
         end
+        pins[base] = { pin = true, version = version }
+        snapshot_state("pin: " .. base)
+        if not save_packages_file(includes, packages, pins) then
+            return 1
+        end
+        klua.info("pinned " .. base .. " -> " .. version)
+        return 0
     end
 
-    local env = {}
-    local manifest_file = klua.read_file(root .. "/klua.yaml")
-    if manifest_file then
-        local doc, err = klua.yaml_parse(manifest_file)
-        if not err and type(doc) == "table" and type(doc.env) == "table" then
-            for name, value in pairs(doc.env) do
-                if type(name) == "string" and type(value) == "string" then
-                    env[name] = value
-                end
+    function klua.commands.unpin(args)
+        local target = args[1]
+        if not target then
+            klua.error("usage: klua unpin <target>")
+            return 1
+        end
+        if not check_target(target) then
+            return 0
+        end
+        local resolved = target
+        if not string.match(target, "^[%w][%w+_-]*:") then
+            local alias, err = resolve_versioned_alias(target)
+            if not alias then
+                klua.error(err or ("could not resolve '" .. target .. "'"))
+                return 1
+            end
+            resolved = alias
+        end
+        local base = split_at_tag(resolved)
+        local includes, packages, pins = load_packages_file()
+        if not pins[base] then
+            klua.info("no pin found for " .. base)
+            return 0
+        end
+        pins[base] = nil
+        snapshot_state("unpin: " .. base)
+        if not save_packages_file(includes, packages, pins) then
+            return 1
+        end
+        klua.info("unpinned " .. base)
+        return 0
+    end
+
+    function klua.commands.rollback(args)
+        if args[1] and not valid_text(args[1]) and not force_enabled() then
+            guardrail_skip(args[1])
+            return 0
+        end
+        local doc = load_history()
+        local keys = {}
+        for key in pairs(doc.snapshots) do
+            keys[#keys + 1] = key
+        end
+        table.sort(keys)
+        local selected
+        for index = #keys, 1, -1 do
+            local entry = doc.snapshots[keys[index]]
+            if not args[1] or entry.target == args[1] or entry.label == args[1] then
+                selected = keys[index]
+                break
             end
         end
-    end
-    return env, store_dir, root
-end
-
-local function expand_env_value(value, store_dir)
-    local result = value
-    if store_dir then
-        result = string.gsub(result, "${KLUA_PKG_DIR}", store_dir)
-        result = string.gsub(result, "$KLUA_PKG_DIR", store_dir)
-    end
-    return expand_home(result)
-end
-
-function klua.commands.env(args)
-    local env, store_dir = project_env()
-    local shell = basename(klua.env("KLUA_SHELL") or klua.env("SHELL") or "")
-    local names = {}
-    for name in pairs(env or {}) do
-        names[#names + 1] = name
-    end
-    table.sort(names)
-
-    local previous = {}
-    for name in string.gmatch(klua.env("KLUA_ENV_VARS") or "", "%S+") do
-        previous[name] = true
-    end
-    for name in pairs(previous) do
-        if not (env and env[name]) then
-            if shell == "fish" then
-                klua.info("set -e " .. name .. " 2>/dev/null; or true")
-            else
-                klua.info("unset " .. name .. " 2>/dev/null || true")
-            end
+        if not selected then
+            klua.error("rollback: no matching snapshot found")
+            return 1
         end
+        local entry = doc.snapshots[selected]
+        local flags = klua.cli_flags or {}
+        if not flags.yes and not flags.force
+            and not klua.confirm("rollback to snapshot " .. selected .. "? [y/N] ") then
+            klua.error("rollback cancelled")
+            return 1
+        end
+        klua.info("restoring snapshot " .. selected)
+        if restore_snapshot(entry) ~= 0 then
+            return 1
+        end
+        doc.snapshots[selected] = nil
+        if save_history(doc) ~= 0 then
+            return 1
+        end
+        klua.info("rollback complete")
+        return 0
     end
 
-    local current = table.concat(names, " ")
-    if shell == "fish" then
-        if current == "" then
-            klua.info("set -e KLUA_ENV_VARS 2>/dev/null; or true")
+    -- ---------------------------------------------------------------------------
+    -- completion / hook / env
+    -- ---------------------------------------------------------------------------
+
+    local function completion_words()
+        local commands = {}
+        for name in pairs(klua.commands) do
+            commands[#commands + 1] = name
+        end
+        for _, alias in ipairs({ "i", "rm", "uninstall" }) do
+            commands[#commands + 1] = alias
+        end
+        table.sort(commands)
+        commands = dedupe(commands)
+
+        local flags = {
+            "--force", "--yes", "-y", "--purge", "--dry-run", "--as", "--select",
+            "--locked", "--lock", "--no-cache", "--skip-checksum", "--latest",
+            "--upgrade", "--diff", "--help", "--version",
+        }
+        local packages = {}
+        for _, package in ipairs(installed_packages()) do
+            packages[#packages + 1] = package.target
+        end
+        local _, declared = load_packages_file()
+        for _, target in ipairs(declared) do
+            packages[#packages + 1] = target
+        end
+        packages = dedupe(packages)
+        return commands, flags, packages
+    end
+
+    local function quoted_words(words)
+        local result = {}
+        for _, word in ipairs(words) do
+            result[#result + 1] = shq(word)
+        end
+        return table.concat(result, " ")
+    end
+
+    function klua.commands.completion(args)
+        local shell = args[1]
+        local commands, flags, packages = completion_words()
+        local all = {}
+        for _, word in ipairs(commands) do
+            all[#all + 1] = word
+        end
+        for _, word in ipairs(flags) do
+            all[#all + 1] = word
+        end
+        for _, word in ipairs(packages) do
+            all[#all + 1] = word
+        end
+
+        if shell == "bash" then
+            klua.info("# klua bash completion -- add to ~/.bashrc")
+            klua.info("_klua_completion() {")
+            klua.info("  local cur=\"${COMP_WORDS[COMP_CWORD]}\"")
+            klua.info("  local words=(" .. quoted_words(all) .. ")")
+            klua.info("  COMPREPLY=( $(compgen -W \"${words[*]}\" -- \"$cur\") )")
+            klua.info("}")
+            klua.info("complete -F _klua_completion klua")
+        elseif shell == "zsh" then
+            klua.info("#compdef klua")
+            klua.info("# klua zsh completion -- add to ~/.zshrc")
+            klua.info("_klua_completion() {")
+            klua.info("  local -a words")
+            klua.info("  words=(" .. quoted_words(all) .. ")")
+            klua.info("  _describe 'klua' words")
+            klua.info("}")
+            klua.info("compdef _klua_completion klua")
+        elseif shell == "fish" then
+            klua.info("# klua fish completion -- add to ~/.config/fish/completions/klua.fish")
+            klua.info("complete -c klua -f")
+            klua.info("complete -c klua -n '__fish_use_subcommand' -a " .. shq(table.concat(commands, " ")))
+            klua.info("complete -c klua -n '__fish_seen_subcommand_from " .. table.concat(commands, " ")
+                .. "' -a " .. shq(table.concat(flags, " ")))
+            klua.info("complete -c klua -n '__fish_seen_subcommand_from install add remove sync upgrade' -a "
+                .. shq(table.concat(packages, " ")))
         else
-            klua.info("set -gx KLUA_ENV_VARS " .. shq(current))
-        end
-        for _, name in ipairs(names) do
-            klua.info("set -gx " .. name .. " " .. shq(expand_env_value(env[name], store_dir)))
+            klua.error("usage: klua completion <bash|zsh|fish>")
+            return 1
         end
         return 0
     end
 
-    if current == "" then
-        klua.info("unset KLUA_ENV_VARS 2>/dev/null || true")
-    else
-        klua.info("export KLUA_ENV_VARS=" .. shq(current))
+    function klua.commands.hook(args)
+        local shell = args[1]
+        if shell == "bash" then
+            klua.info([[ # Add to ~/.bashrc:
+klua_hook() { eval "$(klua env)"; }
+PROMPT_COMMAND="klua_hook${PROMPT_COMMAND:+;$PROMPT_COMMAND}" ]])
+        elseif shell == "zsh" then
+            klua.info([[ # Add to ~/.zshrc:
+autoload -Uz add-zsh-hook
+klua_hook() { eval "$(klua env)"; }
+add-zsh-hook chpwd klua_hook ]])
+        elseif shell == "fish" then
+            klua.info([[ # Add to ~/.config/fish/config.fish:
+function __klua_env_hook --on-event fish_prompt
+    eval (command klua env)
+end ]])
+        else
+            klua.error("usage: klua hook <bash|zsh|fish>")
+            return 1
+        end
+        return 0
     end
-    for _, name in ipairs(names) do
-        klua.info("export " .. name .. "=" .. shq(expand_env_value(env[name], store_dir)))
+
+    local function find_project_root()
+        local directory = normalize_dir(klua.cwd())
+        while true do
+            if klua.file_exists(directory .. "/.klua-version")
+                or klua.file_exists(directory .. "/klua.yaml") then
+                return directory
+            end
+            local parent = dirname(directory)
+            if not parent or parent == directory or parent == "" then
+                return nil
+            end
+            directory = normalize_dir(parent)
+        end
     end
-    return 0
-end
+
+    local function version_dir_for(base, version)
+        if not base or not version then
+            return nil
+        end
+        for _, entry in ipairs(sorted_versions(klua.list_dir(base))) do
+            if entry.name == version or string.match(entry.name, "^[vV]?(.+)$") == string.match(version, "^[vV]?(.+)$") then
+                return entry.path
+            end
+        end
+        return nil
+    end
+
+    local function project_env()
+        local root = find_project_root()
+        if not root then
+            return nil, nil, nil
+        end
+        local target, version
+        local version_file = klua.read_file(root .. "/.klua-version")
+        if version_file then
+            target, version = string.match(version_file, "^%s*([^%s@]+)@([^%s]+)")
+            if not target then
+                target = string.match(version_file, "^%s*([^%s]+)")
+            end
+        end
+        local store_dir
+        if target then
+            local resolved = target
+            if not string.match(target, "^[%w][%w+_-]*:") then
+                local alias, err = resolve_versioned_alias(target)
+                if alias then
+                    resolved = alias
+                end
+            end
+            local scheme, rest = string.match(resolved, "^([%w][%w+_-]*):(.+)$")
+            if scheme then
+                local base = store_path_for(scheme, rest)
+                store_dir = version_dir_for(base, version)
+                    or package_dir_for(scheme, rest)
+            end
+        end
+
+        local env = {}
+        local manifest_file = klua.read_file(root .. "/klua.yaml")
+        if manifest_file then
+            local doc, err = klua.yaml_parse(manifest_file)
+            if not err and type(doc) == "table" and type(doc.env) == "table" then
+                for name, value in pairs(doc.env) do
+                    if type(name) == "string" and type(value) == "string" then
+                        env[name] = value
+                    end
+                end
+            end
+        end
+        return env, store_dir, root
+    end
+
+    local function expand_env_value(value, store_dir)
+        local result = value
+        if store_dir then
+            result = string.gsub(result, "${KLUA_PKG_DIR}", store_dir)
+            result = string.gsub(result, "$KLUA_PKG_DIR", store_dir)
+        end
+        return expand_home(result)
+    end
+
+    function klua.commands.env(args)
+        local env, store_dir = project_env()
+        local shell = basename(klua.env("KLUA_SHELL") or klua.env("SHELL") or "")
+        local names = {}
+        for name in pairs(env or {}) do
+            names[#names + 1] = name
+        end
+        table.sort(names)
+
+        local previous = {}
+        for name in string.gmatch(klua.env("KLUA_ENV_VARS") or "", "%S+") do
+            previous[name] = true
+        end
+        for name in pairs(previous) do
+            if not (env and env[name]) then
+                if shell == "fish" then
+                    klua.info("set -e " .. name .. " 2>/dev/null; or true")
+                else
+                    klua.info("unset " .. name .. " 2>/dev/null || true")
+                end
+            end
+        end
+
+        local current = table.concat(names, " ")
+        if shell == "fish" then
+            if current == "" then
+                klua.info("set -e KLUA_ENV_VARS 2>/dev/null; or true")
+            else
+                klua.info("set -gx KLUA_ENV_VARS " .. shq(current))
+            end
+            for _, name in ipairs(names) do
+                klua.info("set -gx " .. name .. " " .. shq(expand_env_value(env[name], store_dir)))
+            end
+            return 0
+        end
+
+        if current == "" then
+            klua.info("unset KLUA_ENV_VARS 2>/dev/null || true")
+        else
+            klua.info("export KLUA_ENV_VARS=" .. shq(current))
+        end
+        for _, name in ipairs(names) do
+            klua.info("export " .. name .. "=" .. shq(expand_env_value(env[name], store_dir)))
+        end
+        return 0
+    end
 end -- history/pin/shell integration scope
 
 -- ---------------------------------------------------------------------------
@@ -6406,450 +6490,450 @@ end
 -- ---------------------------------------------------------------------------
 
 do -- bundle helpers and commands
-local function unique_temp(prefix)
-    local base = klua.paths.cache .. "/" .. prefix .. "-" .. tostring(os.time())
-    local candidate = base
-    local suffix = 0
-    while klua.file_exists(candidate) or klua.is_dir(candidate) do
-        suffix = suffix + 1
-        candidate = base .. "-" .. tostring(suffix)
+    local function unique_temp(prefix)
+        local base = klua.paths.cache .. "/" .. prefix .. "-" .. tostring(os.time())
+        local candidate = base
+        local suffix = 0
+        while klua.file_exists(candidate) or klua.is_dir(candidate) do
+            suffix = suffix + 1
+            candidate = base .. "-" .. tostring(suffix)
+        end
+        return candidate
     end
-    return candidate
-end
 
-local function store_relative(path)
-    local root = normalize_dir(klua.paths.store)
-    local full = normalize_dir(path)
-    if full == root then
-        return ""
-    end
-    local prefix = root .. "/"
-    if string.sub(full, 1, #prefix) == prefix then
-        return string.sub(full, #prefix + 1)
-    end
-    return nil
-end
-
-local function copy_tree(src, dest, records, rel)
-    if klua.is_dir(src) then
-        local ok, err = klua.mkdir(dest)
-        if not ok then
-            return false, err
+    local function store_relative(path)
+        local root = normalize_dir(klua.paths.store)
+        local full = normalize_dir(path)
+        if full == root then
+            return ""
         end
-        for _, entry in ipairs(klua.list_dir(src)) do
-            local child_rel = rel .. "/" .. entry.name
-            local child_ok, child_err = copy_tree(entry.path, dest .. "/" .. entry.name,
-                records, child_rel)
-            if not child_ok then
-                return false, child_err
-            end
+        local prefix = root .. "/"
+        if string.sub(full, 1, #prefix) == prefix then
+            return string.sub(full, #prefix + 1)
         end
-        return true
-    end
-    local parent = dirname(dest)
-    if parent ~= "." then
-        local ok, err = klua.mkdir(parent)
-        if not ok then
-            return false, err
-        end
-    end
-    local ok, err = klua.copy(src, dest)
-    if not ok then
-        return false, err
-    end
-    local digest, digest_err = klua.sha256(dest)
-    if not digest then
-        return false, digest_err
-    end
-    records[#records + 1] = { path = rel, sha256 = string.lower(digest) }
-    return true
-end
-
-local function write_bundle_yaml(path, files, links, configs, state)
-    local lines = {
-        "# Generated by klua export; verified by klua import.",
-        "version: 1",
-        "created: " .. yaml_quote(os.date("!%Y-%m-%dT%H:%M:%SZ")),
-        "files:",
-    }
-    for _, entry in ipairs(files) do
-        lines[#lines + 1] = "  - path: " .. yaml_quote(entry.path)
-        lines[#lines + 1] = "    sha256: " .. yaml_quote(entry.sha256)
-    end
-    if #links > 0 then
-        lines[#lines + 1] = "links:"
-        for _, link in ipairs(links) do
-            lines[#lines + 1] = "  - name: " .. yaml_quote(link.name)
-            lines[#lines + 1] = "    target: " .. yaml_quote(link.target)
-        end
-    end
-    if #configs > 0 then
-        lines[#lines + 1] = "configs:"
-        for _, config in ipairs(configs) do
-            lines[#lines + 1] = "  - path: " .. yaml_quote(config.path)
-            lines[#lines + 1] = "    dest: " .. yaml_quote(config.dest)
-            lines[#lines + 1] = "    sha256: " .. yaml_quote(config.sha256)
-        end
-    end
-    local state_keys = {}
-    for key in pairs(state) do
-        state_keys[#state_keys + 1] = key
-    end
-    table.sort(state_keys)
-    if #state_keys > 0 then
-        lines[#lines + 1] = "state:"
-        for _, key in ipairs(state_keys) do
-            lines[#lines + 1] = "  " .. key .. ": " .. yaml_quote(state[key])
-        end
-    end
-    local body = table.concat(lines, "\n") .. "\n"
-    if not klua.write_file(path, body) then
         return nil
     end
-    return body
-end
 
-function klua.commands.export(args)
-    local bundle = args[1]
-    if not bundle or bundle == "" then
-        klua.error("usage: klua export <bundle.tar.gz>")
-        return 1
-    end
-    if not valid_text(bundle) and not force_enabled() then
-        guardrail_skip(bundle)
-        return 0
-    end
-    local flags = klua.cli_flags or {}
-    local bundle_abs = bundle
-    if string.sub(bundle_abs, 1, 1) ~= "/" then
-        bundle_abs = normalize_dir(klua.cwd()) .. "/" .. bundle_abs
-    end
-    if klua.file_exists(bundle_abs) and not flags.force then
-        klua.error("bundle already exists: " .. bundle_abs .. " (use --force to overwrite)")
-        return 1
-    end
-    local temp = unique_temp("export")
-    local ok, err = klua.mkdir(temp)
-    if not ok then
-        klua.error("export: " .. tostring(err))
-        return 1
+    local function copy_tree(src, dest, records, rel)
+        if klua.is_dir(src) then
+            local ok, err = klua.mkdir(dest)
+            if not ok then
+                return false, err
+            end
+            for _, entry in ipairs(klua.list_dir(src)) do
+                local child_rel = rel .. "/" .. entry.name
+                local child_ok, child_err = copy_tree(entry.path, dest .. "/" .. entry.name,
+                    records, child_rel)
+                if not child_ok then
+                    return false, child_err
+                end
+            end
+            return true
+        end
+        local parent = dirname(dest)
+        if parent ~= "." then
+            local ok, err = klua.mkdir(parent)
+            if not ok then
+                return false, err
+            end
+        end
+        local ok, err = klua.copy(src, dest)
+        if not ok then
+            return false, err
+        end
+        local digest, digest_err = klua.sha256(dest)
+        if not digest then
+            return false, digest_err
+        end
+        records[#records + 1] = { path = rel, sha256 = string.lower(digest) }
+        return true
     end
 
-    local files, links, configs, state = {}, {}, {}, {}
-    local seen_base = {}
-    for _, package in ipairs(installed_packages()) do
-        if not package.system then
-            local scheme, rest = string.match(package.target, "^([%w][%w+_-]*):(.+)$")
-            local base = scheme and store_path_for(scheme, rest) or nil
-            if base and klua.is_dir(base) and not seen_base[base] then
-                seen_base[base] = true
-                local rel = store_relative(base)
-                if rel and rel ~= "" then
-                    local copied, copy_err = copy_tree(base, temp .. "/store/" .. rel,
-                        files, "store/" .. rel)
-                    if not copied then
-                        klua.error("export: " .. tostring(copy_err))
-                        klua.remove(temp)
-                        return 1
+    local function write_bundle_yaml(path, files, links, configs, state)
+        local lines = {
+            "# Generated by klua export; verified by klua import.",
+            "version: 1",
+            "created: " .. yaml_quote(os.date("!%Y-%m-%dT%H:%M:%SZ")),
+            "files:",
+        }
+        for _, entry in ipairs(files) do
+            lines[#lines + 1] = "  - path: " .. yaml_quote(entry.path)
+            lines[#lines + 1] = "    sha256: " .. yaml_quote(entry.sha256)
+        end
+        if #links > 0 then
+            lines[#lines + 1] = "links:"
+            for _, link in ipairs(links) do
+                lines[#lines + 1] = "  - name: " .. yaml_quote(link.name)
+                lines[#lines + 1] = "    target: " .. yaml_quote(link.target)
+            end
+        end
+        if #configs > 0 then
+            lines[#lines + 1] = "configs:"
+            for _, config in ipairs(configs) do
+                lines[#lines + 1] = "  - path: " .. yaml_quote(config.path)
+                lines[#lines + 1] = "    dest: " .. yaml_quote(config.dest)
+                lines[#lines + 1] = "    sha256: " .. yaml_quote(config.sha256)
+            end
+        end
+        local state_keys = {}
+        for key in pairs(state) do
+            state_keys[#state_keys + 1] = key
+        end
+        table.sort(state_keys)
+        if #state_keys > 0 then
+            lines[#lines + 1] = "state:"
+            for _, key in ipairs(state_keys) do
+                lines[#lines + 1] = "  " .. key .. ": " .. yaml_quote(state[key])
+            end
+        end
+        local body = table.concat(lines, "\n") .. "\n"
+        if not klua.write_file(path, body) then
+            return nil
+        end
+        return body
+    end
+
+    function klua.commands.export(args)
+        local bundle = args[1]
+        if not bundle or bundle == "" then
+            klua.error("usage: klua export <bundle.tar.gz>")
+            return 1
+        end
+        if not valid_text(bundle) and not force_enabled() then
+            guardrail_skip(bundle)
+            return 0
+        end
+        local flags = klua.cli_flags or {}
+        local bundle_abs = bundle
+        if string.sub(bundle_abs, 1, 1) ~= "/" then
+            bundle_abs = normalize_dir(klua.cwd()) .. "/" .. bundle_abs
+        end
+        if klua.file_exists(bundle_abs) and not flags.force then
+            klua.error("bundle already exists: " .. bundle_abs .. " (use --force to overwrite)")
+            return 1
+        end
+        local temp = unique_temp("export")
+        local ok, err = klua.mkdir(temp)
+        if not ok then
+            klua.error("export: " .. tostring(err))
+            return 1
+        end
+
+        local files, links, configs, state = {}, {}, {}, {}
+        local seen_base = {}
+        for _, package in ipairs(installed_packages()) do
+            if not package.system then
+                local scheme, rest = string.match(package.target, "^([%w][%w+_-]*):(.+)$")
+                local base = scheme and store_path_for(scheme, rest) or nil
+                if base and klua.is_dir(base) and not seen_base[base] then
+                    seen_base[base] = true
+                    local rel = store_relative(base)
+                    if rel and rel ~= "" then
+                        local copied, copy_err = copy_tree(base, temp .. "/store/" .. rel,
+                            files, "store/" .. rel)
+                        if not copied then
+                            klua.error("export: " .. tostring(copy_err))
+                            klua.remove(temp)
+                            return 1
+                        end
                     end
                 end
             end
         end
+
+        -- State files are restored only with --force on import if they already
+        -- exist; user-edited package lists are never silently replaced.
+        local state_sources = {
+            packages = klua.paths.packages,
+            lock = klua.paths.lock,
+            history = klua.paths.history,
+        }
+        for name, source in pairs(state_sources) do
+            if klua.file_exists(source) then
+                local rel = "state/" .. name .. ".yaml"
+                local copied, copy_err = copy_tree(source, temp .. "/" .. rel, files, rel)
+                if not copied then
+                    klua.error("export: " .. tostring(copy_err))
+                    klua.remove(temp)
+                    return 1
+                end
+                state[name] = rel
+            end
+        end
+
+        for _, entry in ipairs(klua.list_dir(klua.paths.bin)) do
+            if not entry.is_dir then
+                local target = klua.readlink(entry.path)
+                local rel = target and store_relative(target) or nil
+                if rel and rel ~= "" then
+                    links[#links + 1] = { name = entry.name, target = "store/" .. rel }
+                end
+            end
+        end
+
+        if load_lockfile() then
+            local index = 0
+            for _, metadata in pairs(klua.lockfile.metadata or {}) do
+                for dest, digest in pairs(metadata.configs or {}) do
+                    if klua.file_exists(dest) and valid_text(dest) then
+                        index = index + 1
+                        local rel = "configs/" .. tostring(index)
+                        local copied, copy_err = copy_tree(dest, temp .. "/" .. rel, files, rel)
+                        if not copied then
+                            klua.error("export: " .. tostring(copy_err))
+                            klua.remove(temp)
+                            return 1
+                        end
+                        configs[#configs + 1] = {
+                            path = rel,
+                            dest = dest,
+                            sha256 = string.lower(tostring(digest)),
+                        }
+                    end
+                end
+            end
+        end
+
+        if not write_bundle_yaml(temp .. "/manifest.yaml", files, links, configs, state) then
+            klua.error("export: could not write bundle manifest")
+            klua.remove(temp)
+            return 1
+        end
+        local digest, digest_err = klua.sha256(temp .. "/manifest.yaml")
+        if not digest then
+            klua.error("export: " .. tostring(digest_err))
+            klua.remove(temp)
+            return 1
+        end
+        klua.write_file(temp .. "/manifest.sha256", string.lower(digest) .. "\n")
+
+        local parent = dirname(bundle_abs)
+        if parent ~= "." then
+            klua.mkdir(parent)
+        end
+        local code = klua.exec("tar -czf " .. shq(bundle_abs) .. " -C " .. shq(temp) .. " .")
+        klua.remove(temp)
+        if code ~= 0 then
+            klua.error("export: tar failed (exit " .. tostring(code) .. ")")
+            return 1
+        end
+        klua.info("exported " .. #files .. " file(s) to " .. bundle_abs)
+        return 0
     end
 
-    -- State files are restored only with --force on import if they already
-    -- exist; user-edited package lists are never silently replaced.
-    local state_sources = {
-        packages = klua.paths.packages,
-        lock = klua.paths.lock,
-        history = klua.paths.history,
-    }
-    for name, source in pairs(state_sources) do
-        if klua.file_exists(source) then
-            local rel = "state/" .. name .. ".yaml"
-            local copied, copy_err = copy_tree(source, temp .. "/" .. rel, files, rel)
-            if not copied then
-                klua.error("export: " .. tostring(copy_err))
+    local function valid_bundle_doc(node)
+        if type(node) == "string" then
+            return valid_text(node)
+        elseif type(node) == "number" or type(node) == "boolean" then
+            return true
+        elseif type(node) == "table" then
+            for key, value in pairs(node) do
+                if type(key) == "string" then
+                    if not valid_text(key) then
+                        return false
+                    end
+                elseif type(key) ~= "number" then
+                    return false
+                end
+                if not valid_bundle_doc(value) then
+                    return false
+                end
+            end
+            return true
+        end
+        return node == nil
+    end
+
+    local function safe_bundle_relpath(value)
+        if type(value) ~= "string" or value == "" or string.sub(value, 1, 1) == "/" then
+            return nil
+        end
+        for segment in string.gmatch(value, "[^/]+") do
+            if segment == ".." or segment == "." then
+                return nil
+            end
+        end
+        return value
+    end
+
+    function klua.commands.import(args)
+        local bundle = args[1]
+        if not bundle or bundle == "" then
+            klua.error("usage: klua import <bundle.tar.gz>")
+            return 1
+        end
+        if not valid_text(bundle) and not force_enabled() then
+            guardrail_skip(bundle)
+            return 0
+        end
+        local flags = klua.cli_flags or {}
+        local bundle_abs = bundle
+        if string.sub(bundle_abs, 1, 1) ~= "/" then
+            bundle_abs = normalize_dir(klua.cwd()) .. "/" .. bundle_abs
+        end
+        if not klua.file_exists(bundle_abs) then
+            klua.error("bundle not found: " .. bundle_abs)
+            return 1
+        end
+        local temp = unique_temp("import")
+        if not klua.mkdir(temp) then
+            klua.error("import: could not create temporary directory")
+            return 1
+        end
+        local code = klua.exec("tar -xzf " .. shq(bundle_abs) .. " -C " .. shq(temp))
+        if code ~= 0 then
+            klua.error("import: tar failed (exit " .. tostring(code) .. ")")
+            klua.remove(temp)
+            return 1
+        end
+
+        local manifest_path = temp .. "/manifest.yaml"
+        local manifest_digest = klua.read_file(temp .. "/manifest.sha256")
+        if not manifest_digest or manifest_digest == "" then
+            klua.error("import: bundle manifest checksum is missing")
+            klua.remove(temp)
+            return 1
+        end
+        local actual_manifest, digest_err = klua.sha256(manifest_path)
+        if not actual_manifest then
+            klua.error("import: " .. tostring(digest_err))
+            klua.remove(temp)
+            return 1
+        end
+        manifest_digest = string.lower((string.gsub(manifest_digest, "%s+", "")))
+        if string.lower(actual_manifest) ~= manifest_digest then
+            klua.error("import: bundle manifest SHA-256 mismatch")
+            klua.remove(temp)
+            return 1
+        end
+
+        local doc, parse_err = klua.yaml_parse(klua.read_file(manifest_path) or "")
+        if not doc or parse_err or type(doc) ~= "table" or not valid_bundle_doc(doc) then
+            if not force_enabled() then
+                guardrail_skip(bundle)
+                klua.remove(temp)
+                return 0
+            end
+            klua.error("import: invalid bundle manifest: " .. tostring(parse_err or "format"))
+            klua.remove(temp)
+            return 1
+        end
+
+        local verified = {}
+        for _, entry in ipairs(doc.files or {}) do
+            local rel = safe_bundle_relpath(entry.path)
+            if not rel or not valid_sha256(tostring(entry.sha256 or "")) then
+                klua.error("import: invalid file entry in bundle manifest")
                 klua.remove(temp)
                 return 1
             end
-            state[name] = rel
-        end
-    end
-
-    for _, entry in ipairs(klua.list_dir(klua.paths.bin)) do
-        if not entry.is_dir then
-            local target = klua.readlink(entry.path)
-            local rel = target and store_relative(target) or nil
-            if rel and rel ~= "" then
-                links[#links + 1] = { name = entry.name, target = "store/" .. rel }
+            local digest, file_err = klua.sha256(temp .. "/" .. rel)
+            if not digest then
+                klua.error("import: missing payload " .. rel .. ": " .. tostring(file_err))
+                klua.remove(temp)
+                return 1
             end
-        end
-    end
-
-    if load_lockfile() then
-        local index = 0
-        for _, metadata in pairs(klua.lockfile.metadata or {}) do
-            for dest, digest in pairs(metadata.configs or {}) do
-                if klua.file_exists(dest) and valid_text(dest) then
-                    index = index + 1
-                    local rel = "configs/" .. tostring(index)
-                    local copied, copy_err = copy_tree(dest, temp .. "/" .. rel, files, rel)
-                    if not copied then
-                        klua.error("export: " .. tostring(copy_err))
-                        klua.remove(temp)
-                        return 1
-                    end
-                    configs[#configs + 1] = {
-                        path = rel,
-                        dest = dest,
-                        sha256 = string.lower(tostring(digest)),
-                    }
-                end
+            if string.lower(digest) ~= string.lower(tostring(entry.sha256)) then
+                klua.error("import: SHA-256 mismatch for " .. rel)
+                klua.remove(temp)
+                return 1
             end
+            verified[rel] = true
         end
-    end
 
-    if not write_bundle_yaml(temp .. "/manifest.yaml", files, links, configs, state) then
-        klua.error("export: could not write bundle manifest")
-        klua.remove(temp)
-        return 1
-    end
-    local digest, digest_err = klua.sha256(temp .. "/manifest.yaml")
-    if not digest then
-        klua.error("export: " .. tostring(digest_err))
-        klua.remove(temp)
-        return 1
-    end
-    klua.write_file(temp .. "/manifest.sha256", string.lower(digest) .. "\n")
-
-    local parent = dirname(bundle_abs)
-    if parent ~= "." then
-        klua.mkdir(parent)
-    end
-    local code = klua.exec("tar -czf " .. shq(bundle_abs) .. " -C " .. shq(temp) .. " .")
-    klua.remove(temp)
-    if code ~= 0 then
-        klua.error("export: tar failed (exit " .. tostring(code) .. ")")
-        return 1
-    end
-    klua.info("exported " .. #files .. " file(s) to " .. bundle_abs)
-    return 0
-end
-
-local function valid_bundle_doc(node)
-    if type(node) == "string" then
-        return valid_text(node)
-    elseif type(node) == "number" or type(node) == "boolean" then
-        return true
-    elseif type(node) == "table" then
-        for key, value in pairs(node) do
-            if type(key) == "string" then
-                if not valid_text(key) then
-                    return false
-                end
-            elseif type(key) ~= "number" then
-                return false
-            end
-            if not valid_bundle_doc(value) then
-                return false
-            end
-        end
-        return true
-    end
-    return node == nil
-end
-
-local function safe_bundle_relpath(value)
-    if type(value) ~= "string" or value == "" or string.sub(value, 1, 1) == "/" then
-        return nil
-    end
-    for segment in string.gmatch(value, "[^/]+") do
-        if segment == ".." or segment == "." then
-            return nil
-        end
-    end
-    return value
-end
-
-function klua.commands.import(args)
-    local bundle = args[1]
-    if not bundle or bundle == "" then
-        klua.error("usage: klua import <bundle.tar.gz>")
-        return 1
-    end
-    if not valid_text(bundle) and not force_enabled() then
-        guardrail_skip(bundle)
-        return 0
-    end
-    local flags = klua.cli_flags or {}
-    local bundle_abs = bundle
-    if string.sub(bundle_abs, 1, 1) ~= "/" then
-        bundle_abs = normalize_dir(klua.cwd()) .. "/" .. bundle_abs
-    end
-    if not klua.file_exists(bundle_abs) then
-        klua.error("bundle not found: " .. bundle_abs)
-        return 1
-    end
-    local temp = unique_temp("import")
-    if not klua.mkdir(temp) then
-        klua.error("import: could not create temporary directory")
-        return 1
-    end
-    local code = klua.exec("tar -xzf " .. shq(bundle_abs) .. " -C " .. shq(temp))
-    if code ~= 0 then
-        klua.error("import: tar failed (exit " .. tostring(code) .. ")")
-        klua.remove(temp)
-        return 1
-    end
-
-    local manifest_path = temp .. "/manifest.yaml"
-    local manifest_digest = klua.read_file(temp .. "/manifest.sha256")
-    if not manifest_digest or manifest_digest == "" then
-        klua.error("import: bundle manifest checksum is missing")
-        klua.remove(temp)
-        return 1
-    end
-    local actual_manifest, digest_err = klua.sha256(manifest_path)
-    if not actual_manifest then
-        klua.error("import: " .. tostring(digest_err))
-        klua.remove(temp)
-        return 1
-    end
-    manifest_digest = string.lower((string.gsub(manifest_digest, "%s+", "")))
-    if string.lower(actual_manifest) ~= manifest_digest then
-        klua.error("import: bundle manifest SHA-256 mismatch")
-        klua.remove(temp)
-        return 1
-    end
-
-    local doc, parse_err = klua.yaml_parse(klua.read_file(manifest_path) or "")
-    if not doc or parse_err or type(doc) ~= "table" or not valid_bundle_doc(doc) then
-        if not force_enabled() then
-            guardrail_skip(bundle)
+        if dry_run() then
+            dry_run_notice("would import " .. #(doc.files or {}) .. " verified file(s) from "
+                .. bundle_abs)
             klua.remove(temp)
             return 0
         end
-        klua.error("import: invalid bundle manifest: " .. tostring(parse_err or "format"))
-        klua.remove(temp)
-        return 1
-    end
+        snapshot_state("import: " .. bundle_abs)
 
-    local verified = {}
-    for _, entry in ipairs(doc.files or {}) do
-        local rel = safe_bundle_relpath(entry.path)
-        if not rel or not valid_sha256(tostring(entry.sha256 or "")) then
-            klua.error("import: invalid file entry in bundle manifest")
-            klua.remove(temp)
-            return 1
-        end
-        local digest, file_err = klua.sha256(temp .. "/" .. rel)
-        if not digest then
-            klua.error("import: missing payload " .. rel .. ": " .. tostring(file_err))
-            klua.remove(temp)
-            return 1
-        end
-        if string.lower(digest) ~= string.lower(tostring(entry.sha256)) then
-            klua.error("import: SHA-256 mismatch for " .. rel)
-            klua.remove(temp)
-            return 1
-        end
-        verified[rel] = true
-    end
-
-    if dry_run() then
-        dry_run_notice("would import " .. #(doc.files or {}) .. " verified file(s) from "
-            .. bundle_abs)
-        klua.remove(temp)
-        return 0
-    end
-    snapshot_state("import: " .. bundle_abs)
-
-    local copied = 0
-    for _, entry in ipairs(doc.files or {}) do
-        local rel = safe_bundle_relpath(entry.path)
-        if rel and string.sub(rel, 1, 6) == "store/" then
-            local dest = klua.paths.store .. "/" .. string.sub(rel, 7)
-            local ok, err = klua.copy(temp .. "/" .. rel, dest)
-            if not ok then
-                klua.error("import: " .. tostring(err))
-                klua.remove(temp)
-                return 1
-            end
-            copied = copied + 1
-        end
-    end
-
-    local restored_links = 0
-    for _, link in ipairs(doc.links or {}) do
-        local rel = safe_bundle_relpath(link.target)
-        if rel and string.sub(rel, 1, 6) == "store/" then
-            local name = tostring(link.name or "")
-            local target = klua.paths.store .. "/" .. string.sub(rel, 7)
-            if valid_text(name) and not string.find(name, "/") then
-                local link_path = klua.paths.bin .. "/" .. name
-                local existing = klua.readlink(link_path)
-                if (not klua.file_exists(link_path) and not existing)
-                    or existing == target or flags.force then
-                    local ok, err = klua.symlink(target, link_path)
-                    if not ok then
-                        klua.error("import: " .. tostring(err))
-                        klua.remove(temp)
-                        return 1
-                    end
-                    restored_links = restored_links + 1
-                else
-                    klua.warn("import: skipping existing link " .. link_path
-                        .. " (use --force to replace)")
-                end
-            end
-        end
-    end
-
-    local restored_configs = 0
-    for _, config in ipairs(doc.configs or {}) do
-        local rel = safe_bundle_relpath(config.path)
-        local dest = config.dest
-        if rel and valid_text(dest) then
-            local expected = string.lower(tostring(config.sha256 or ""))
-            local actual = klua.file_exists(dest) and select(1, klua.sha256(dest)) or nil
-            if actual and actual ~= expected and not flags.force and not flags.purge then
-                klua.warn("config '" .. dest .. "' was modified; skipping (use --force to overwrite)")
-            else
+        local copied = 0
+        for _, entry in ipairs(doc.files or {}) do
+            local rel = safe_bundle_relpath(entry.path)
+            if rel and string.sub(rel, 1, 6) == "store/" then
+                local dest = klua.paths.store .. "/" .. string.sub(rel, 7)
                 local ok, err = klua.copy(temp .. "/" .. rel, dest)
                 if not ok then
                     klua.error("import: " .. tostring(err))
                     klua.remove(temp)
                     return 1
                 end
-                restored_configs = restored_configs + 1
+                copied = copied + 1
             end
         end
-    end
 
-    local restored_state = 0
-    for _, name in ipairs({ "packages", "lock", "history" }) do
-        local rel = safe_bundle_relpath(doc.state and doc.state[name] or "")
-        if rel and verified[rel] then
-            local target = name == "packages" and klua.paths.packages
-                or (name == "lock" and klua.paths.lock or klua.paths.history)
-            if not klua.file_exists(target) or flags.force then
-                local body = klua.read_file(temp .. "/" .. rel)
-                if not body or not klua.write_file(target, body) then
-                    klua.error("import: could not restore " .. target)
-                    klua.remove(temp)
-                    return 1
+        local restored_links = 0
+        for _, link in ipairs(doc.links or {}) do
+            local rel = safe_bundle_relpath(link.target)
+            if rel and string.sub(rel, 1, 6) == "store/" then
+                local name = tostring(link.name or "")
+                local target = klua.paths.store .. "/" .. string.sub(rel, 7)
+                if valid_text(name) and not string.find(name, "/") then
+                    local link_path = klua.paths.bin .. "/" .. name
+                    local existing = klua.readlink(link_path)
+                    if (not klua.file_exists(link_path) and not existing)
+                        or existing == target or flags.force then
+                        local ok, err = klua.symlink(target, link_path)
+                        if not ok then
+                            klua.error("import: " .. tostring(err))
+                            klua.remove(temp)
+                            return 1
+                        end
+                        restored_links = restored_links + 1
+                    else
+                        klua.warn("import: skipping existing link " .. link_path
+                            .. " (use --force to replace)")
+                    end
                 end
-                restored_state = restored_state + 1
             end
         end
+
+        local restored_configs = 0
+        for _, config in ipairs(doc.configs or {}) do
+            local rel = safe_bundle_relpath(config.path)
+            local dest = config.dest
+            if rel and valid_text(dest) then
+                local expected = string.lower(tostring(config.sha256 or ""))
+                local actual = klua.file_exists(dest) and select(1, klua.sha256(dest)) or nil
+                if actual and actual ~= expected and not flags.force and not flags.purge then
+                    klua.warn("config '" .. dest .. "' was modified; skipping (use --force to overwrite)")
+                else
+                    local ok, err = klua.copy(temp .. "/" .. rel, dest)
+                    if not ok then
+                        klua.error("import: " .. tostring(err))
+                        klua.remove(temp)
+                        return 1
+                    end
+                    restored_configs = restored_configs + 1
+                end
+            end
+        end
+
+        local restored_state = 0
+        for _, name in ipairs({ "packages", "lock", "history" }) do
+            local rel = safe_bundle_relpath(doc.state and doc.state[name] or "")
+            if rel and verified[rel] then
+                local target = name == "packages" and klua.paths.packages
+                    or (name == "lock" and klua.paths.lock or klua.paths.history)
+                if not klua.file_exists(target) or flags.force then
+                    local body = klua.read_file(temp .. "/" .. rel)
+                    if not body or not klua.write_file(target, body) then
+                        klua.error("import: could not restore " .. target)
+                        klua.remove(temp)
+                        return 1
+                    end
+                    restored_state = restored_state + 1
+                end
+            end
+        end
+        klua.lockfile.loaded = nil
+        klua.remove(temp)
+        klua.info("imported " .. copied .. " payload file(s), " .. restored_links
+            .. " link(s), " .. restored_configs .. " config(s), " .. restored_state .. " state file(s)")
+        return 0
     end
-    klua.lockfile.loaded = nil
-    klua.remove(temp)
-    klua.info("imported " .. copied .. " payload file(s), " .. restored_links
-        .. " link(s), " .. restored_configs .. " config(s), " .. restored_state .. " state file(s)")
-    return 0
-end
 end -- bundle scope
 
 -- ---------------------------------------------------------------------------
@@ -6857,322 +6941,332 @@ end -- bundle scope
 -- ---------------------------------------------------------------------------
 
 do -- service helpers and command
-local function service_items(manifest)
-    local items = {}
-    local value = manifest and manifest.services
-    if type(value) == "string" then
-        items[1] = { name = value }
-    elseif type(value) == "table" then
-        if value[1] ~= nil then
-            for _, item in ipairs(value) do
-                if type(item) == "string" then
-                    items[#items + 1] = { name = item }
-                elseif type(item) == "table" then
-                    items[#items + 1] = item
-                end
-            end
-        else
-            for key, item in pairs(value) do
-                if type(item) == "string" then
-                    items[#items + 1] = { name = key, exec = item }
-                elseif type(item) == "table" then
-                    local copy = {}
-                    for k, v in pairs(item) do
-                        copy[k] = v
+    local function service_items(manifest)
+        local items = {}
+        local value = manifest and manifest.services
+        if type(value) == "string" then
+            items[1] = { name = value }
+        elseif type(value) == "table" then
+            if value[1] ~= nil then
+                for _, item in ipairs(value) do
+                    if type(item) == "string" then
+                        items[#items + 1] = { name = item }
+                    elseif type(item) == "table" then
+                        items[#items + 1] = item
                     end
-                    copy.name = copy.name or key
-                    items[#items + 1] = copy
+                end
+            else
+                for key, item in pairs(value) do
+                    if type(item) == "string" then
+                        items[#items + 1] = { name = key, exec = item }
+                    elseif type(item) == "table" then
+                        local copy = {}
+                        for k, v in pairs(item) do
+                            copy[k] = v
+                        end
+                        copy.name = copy.name or key
+                        items[#items + 1] = copy
+                    end
                 end
             end
         end
+        return items
     end
-    return items
-end
 
-local function service_manifest_for(target)
-    local scheme, rest = string.match(target, "^([%w][%w+_-]*):(.+)$")
-    if not scheme then
-        return nil
+    local function service_manifest_for(target)
+        local scheme, rest = string.match(target, "^([%w][%w+_-]*):(.+)$")
+        if not scheme then
+            return nil
+        end
+        local store_dir = package_dir_for(scheme, rest)
+        if not store_dir then
+            return nil
+        end
+        return store_dir, load_saved_manifest(store_dir)
     end
-    local store_dir = package_dir_for(scheme, rest)
-    if not store_dir then
-        return nil
+
+    local function service_scope(label)
+        return string.gsub(label, "[^%w_.-]", "-")
     end
-    return store_dir, load_saved_manifest(store_dir)
-end
 
-local function service_scope(label)
-    return string.gsub(label, "[^%w_.-]", "-")
-end
+    local function unit_name(label, name)
+        return "klua-" .. service_scope(label) .. "-" .. service_scope(name) .. ".service"
+    end
 
-local function unit_name(label, name)
-    return "klua-" .. service_scope(label) .. "-" .. service_scope(name) .. ".service"
-end
+    local function expand_service_value(value, store_dir)
+        local expanded = string.gsub(tostring(value), "${KLUA_PKG_DIR}", store_dir)
+        return expand_home(expanded)
+    end
 
-local function expand_service_value(value, store_dir)
-    local expanded = string.gsub(tostring(value), "${KLUA_PKG_DIR}", store_dir)
-    return expand_home(expanded)
-end
+    -- Quote one ExecStart= word using systemd's own escaping rules instead of
+    -- POSIX shell single-quoting. Tokens with only safe characters stay unquoted.
+    local function systemd_quote(value)
+        local text = tostring(value)
+        if text ~= "" and string.find(text, "^[%w_./:@+=,%-]+$") then
+            return text
+        end
+        text = string.gsub(text, "%%", "%%%%")
+        text = string.gsub(text, "%$", "$$")
+        text = string.gsub(text, "\\", "\\\\")
+        text = string.gsub(text, '"', '\\"')
+        text = string.gsub(text, "\n", "\\n")
+        text = string.gsub(text, "\t", "\\t")
+        return '"' .. text .. '"'
+    end
 
--- Quote one ExecStart= word using systemd's own escaping rules instead of
--- POSIX shell single-quoting. Tokens with only safe characters stay unquoted.
-local function systemd_quote(value)
-    local text = tostring(value)
-    if text ~= "" and string.find(text, "^[%w_./:@+=,%-]+$") then
+    local function write_systemd_unit(label, definition, store_dir)
+        local name = unit_name(label, definition.name)
+        local path = expand_home("~/.config/systemd/user/") .. name
+        local exec = expand_service_value(definition.exec or definition.name, store_dir)
+        local args = ""
+        if type(definition.args) == "table" then
+            local parts = {}
+            for _, arg in ipairs(definition.args) do
+                parts[#parts + 1] = systemd_quote(expand_service_value(arg, store_dir))
+            end
+            args = #parts > 0 and (" " .. table.concat(parts, " ")) or ""
+        end
+        local body = table.concat({
+            "[Unit]",
+            "Description=" .. tostring(definition.description or definition.name),
+            "After=network.target",
+            "",
+            "[Service]",
+            "Type=simple",
+            "WorkingDirectory=" .. store_dir,
+            "ExecStart=" .. systemd_quote(exec) .. args,
+            "Restart=on-failure",
+            "",
+            "[Install]",
+            "WantedBy=default.target",
+            "",
+        }, "\n")
+        local ok, err = klua.write_file(path, body)
+        if not ok then
+            return nil, err
+        end
+        return path, name
+    end
+
+    local function xml_escape(value)
+        local text = tostring(value)
+        text = string.gsub(text, "&", "&amp;")
+        text = string.gsub(text, "<", "&lt;")
+        text = string.gsub(text, ">", "&gt;")
+        text = string.gsub(text, '"', "&quot;")
         return text
     end
-    text = string.gsub(text, "%%", "%%%%")
-    text = string.gsub(text, "%$", "$$")
-    text = string.gsub(text, "\\", "\\\\")
-    text = string.gsub(text, '"', '\\"')
-    text = string.gsub(text, "\n", "\\n")
-    text = string.gsub(text, "\t", "\\t")
-    return '"' .. text .. '"'
-end
 
-local function write_systemd_unit(label, definition, store_dir)
-    local name = unit_name(label, definition.name)
-    local path = expand_home("~/.config/systemd/user/") .. name
-    local exec = expand_service_value(definition.exec or definition.name, store_dir)
-    local args = ""
-    if type(definition.args) == "table" then
-        local parts = {}
-        for _, arg in ipairs(definition.args) do
-            parts[#parts + 1] = systemd_quote(expand_service_value(arg, store_dir))
+    local function write_launch_agent(label, definition, store_dir)
+        local name = "klua-" .. service_scope(label) .. "-" .. service_scope(definition.name) .. ".plist"
+        local path = expand_home("~/Library/LaunchAgents/") .. name
+        local exec = expand_service_value(definition.exec or definition.name, store_dir)
+        local parts = { exec }
+        if type(definition.args) == "table" then
+            for _, arg in ipairs(definition.args) do
+                parts[#parts + 1] = expand_service_value(arg, store_dir)
+            end
         end
-        args = #parts > 0 and (" " .. table.concat(parts, " ")) or ""
-    end
-    local body = table.concat({
-        "[Unit]",
-        "Description=" .. tostring(definition.description or definition.name),
-        "After=network.target",
-        "",
-        "[Service]",
-        "Type=simple",
-        "WorkingDirectory=" .. store_dir,
-        "ExecStart=" .. systemd_quote(exec) .. args,
-        "Restart=on-failure",
-        "",
-        "[Install]",
-        "WantedBy=default.target",
-        "",
-    }, "\n")
-    local ok, err = klua.write_file(path, body)
-    if not ok then
-        return nil, err
-    end
-    return path, name
-end
-
-local function xml_escape(value)
-    local text = tostring(value)
-    text = string.gsub(text, "&", "&amp;")
-    text = string.gsub(text, "<", "&lt;")
-    text = string.gsub(text, ">", "&gt;")
-    text = string.gsub(text, '"', "&quot;")
-    return text
-end
-
-local function write_launch_agent(label, definition, store_dir)
-    local name = "klua-" .. service_scope(label) .. "-" .. service_scope(definition.name) .. ".plist"
-    local path = expand_home("~/Library/LaunchAgents/") .. name
-    local exec = expand_service_value(definition.exec or definition.name, store_dir)
-    local parts = { exec }
-    if type(definition.args) == "table" then
-        for _, arg in ipairs(definition.args) do
-            parts[#parts + 1] = expand_service_value(arg, store_dir)
+        local command = { "<string>" .. xml_escape(parts[1]) .. "</string>" }
+        for index = 2, #parts do
+            command[#command + 1] = "<string>" .. xml_escape(parts[index]) .. "</string>"
         end
-    end
-    local command = { "<string>" .. xml_escape(parts[1]) .. "</string>" }
-    for index = 2, #parts do
-        command[#command + 1] = "<string>" .. xml_escape(parts[index]) .. "</string>"
-    end
-    local body = table.concat({
-        '<?xml version="1.0" encoding="UTF-8"?>',
-        '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" '
+        local body = table.concat({
+            '<?xml version="1.0" encoding="UTF-8"?>',
+            '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" '
             .. '"http://www.apple.com/DTDs/PropertyList-1.0.dtd">',
-        '<plist version="1.0">',
-        "<dict>",
-        "<key>Label</key><string>" .. xml_escape("klua-" .. service_scope(label)
-            .. "-" .. service_scope(definition.name)) .. "</string>",
-        "<key>ProgramArguments</key><array>",
-        table.concat(command, ""),
-        "</array>",
-        "<key>WorkingDirectory</key><string>" .. xml_escape(store_dir) .. "</string>",
-        "<key>RunAtLoad</key><true/>",
-        "</dict>",
-        "</plist>",
-        "",
-    }, "\n")
-    local ok, err = klua.write_file(path, body)
-    if not ok then
-        return nil, err
+            '<plist version="1.0">',
+            "<dict>",
+            "<key>Label</key><string>" .. xml_escape("klua-" .. service_scope(label)
+                .. "-" .. service_scope(definition.name)) .. "</string>",
+            "<key>ProgramArguments</key><array>",
+            table.concat(command, ""),
+            "</array>",
+            "<key>WorkingDirectory</key><string>" .. xml_escape(store_dir) .. "</string>",
+            "<key>RunAtLoad</key><true/>",
+            "</dict>",
+            "</plist>",
+            "",
+        }, "\n")
+        local ok, err = klua.write_file(path, body)
+        if not ok then
+            return nil, err
+        end
+        return path, name
     end
-    return path, name
-end
 
-local function service_definitions(package_filter)
-    local definitions = {}
-    local packages = installed_packages()
-    for _, package in ipairs(packages) do
-        if not package.system then
-            if not package_filter or package.target == package_filter then
-                local store_dir, manifest = service_manifest_for(package.target)
-                if manifest then
-                    for _, item in ipairs(service_items(manifest)) do
-                        local name = item.name
-                        if type(name) == "string" and valid_text(name)
-                            and (not item.exec or valid_text(item.exec)) then
-                            definitions[#definitions + 1] = {
-                                target = package.target,
-                                name = name,
-                                exec = item.exec,
-                                args = item.args,
-                                description = item.description,
-                                store_dir = store_dir,
-                            }
-                        else
-                            guardrail_skip(package.target .. " service")
+    local function service_definitions(package_filter)
+        local definitions = {}
+        local packages = installed_packages()
+        for _, package in ipairs(packages) do
+            if not package.system then
+                if not package_filter or package.target == package_filter then
+                    local store_dir, manifest = service_manifest_for(package.target)
+                    if manifest then
+                        for _, item in ipairs(service_items(manifest)) do
+                            local name = item.name
+                            if type(name) == "string" and valid_text(name)
+                                and (not item.exec or valid_text(item.exec)) then
+                                definitions[#definitions + 1] = {
+                                    target = package.target,
+                                    name = name,
+                                    exec = item.exec,
+                                    args = item.args,
+                                    description = item.description,
+                                    store_dir = store_dir,
+                                }
+                            else
+                                guardrail_skip(package.target .. " service")
+                            end
                         end
                     end
                 end
             end
         end
+        return definitions
     end
-    return definitions
-end
 
-local function run_service_command(def, action)
-    local label = def.target
-    local platform = klua.platform()
-    local definition = { name = def.name, exec = def.exec, args = def.args,
-        description = def.description }
-    if not def.exec then
-        -- A bare string service names an existing unit/label; klua only
-        -- forwards the requested lifecycle action.
+    local function run_service_command(def, action)
+        local label = def.target
+        local platform = klua.platform()
+        local definition = {
+            name = def.name,
+            exec = def.exec,
+            args = def.args,
+            description = def.description
+        }
+        if not def.exec then
+            -- A bare string service names an existing unit/label; klua only
+            -- forwards the requested lifecycle action.
+            if platform.os == "macos" then
+                if action == "enable" then
+                    return klua.exec("launchctl load -w " .. shq(def.name)), def.name
+                elseif action == "disable" then
+                    return klua.exec("launchctl unload -w " .. shq(def.name)), def.name
+                elseif action == "restart" then
+                    local stop = klua.exec("launchctl stop " .. shq(def.name))
+                    local start = klua.exec("launchctl start " .. shq(def.name))
+                    return stop ~= 0 and stop or start, def.name
+                end
+                return klua.exec("launchctl " .. action .. " " .. shq(def.name)), def.name
+            end
+            return klua.exec("systemctl --user " .. action .. " " .. shq(def.name)), def.name
+        end
         if platform.os == "macos" then
+            local path, name_or_err = write_launch_agent(label, definition, def.store_dir)
+            if not path then
+                return 1, name_or_err
+            end
+            local label_name = "klua-" .. service_scope(label) .. "-" .. service_scope(def.name)
             if action == "enable" then
-                return klua.exec("launchctl load -w " .. shq(def.name)), def.name
+                return klua.exec("launchctl load -w " .. shq(path)), label_name
             elseif action == "disable" then
-                return klua.exec("launchctl unload -w " .. shq(def.name)), def.name
-            elseif action == "restart" then
-                local stop = klua.exec("launchctl stop " .. shq(def.name))
-                local start = klua.exec("launchctl start " .. shq(def.name))
-                return stop ~= 0 and stop or start, def.name
+                return klua.exec("launchctl unload -w " .. shq(path)), label_name
+            elseif action == "start" then
+                return klua.exec("launchctl start " .. shq(label_name)), label_name
+            elseif action == "stop" then
+                return klua.exec("launchctl stop " .. shq(label_name)), label_name
+            else
+                local stop = klua.exec("launchctl stop " .. shq(label_name))
+                local start = klua.exec("launchctl start " .. shq(label_name))
+                return stop ~= 0 and stop or start, label_name
             end
-            return klua.exec("launchctl " .. action .. " " .. shq(def.name)), def.name
         end
-        return klua.exec("systemctl --user " .. action .. " " .. shq(def.name)), def.name
-    end
-    if platform.os == "macos" then
-        local path, name_or_err = write_launch_agent(label, definition, def.store_dir)
-        if not path then
-            return 1, name_or_err
+        local name = unit_name(label, def.name)
+        if action == "enable" or action == "start" or action == "restart" then
+            local path, err = write_systemd_unit(label, definition, def.store_dir)
+            if not path then
+                return 1, err
+            end
+            klua.exec("systemctl --user daemon-reload")
         end
-        local label_name = "klua-" .. service_scope(label) .. "-" .. service_scope(def.name)
         if action == "enable" then
-            return klua.exec("launchctl load -w " .. shq(path)), label_name
+            return klua.exec("systemctl --user enable " .. shq(name)), name
         elseif action == "disable" then
-            return klua.exec("launchctl unload -w " .. shq(path)), label_name
-        elseif action == "start" then
-            return klua.exec("launchctl start " .. shq(label_name)), label_name
-        elseif action == "stop" then
-            return klua.exec("launchctl stop " .. shq(label_name)), label_name
-        else
-            local stop = klua.exec("launchctl stop " .. shq(label_name))
-            local start = klua.exec("launchctl start " .. shq(label_name))
-            return stop ~= 0 and stop or start, label_name
+            return klua.exec("systemctl --user disable " .. shq(name)), name
+        elseif action == "restart" then
+            return klua.exec("systemctl --user restart " .. shq(name)), name
         end
+        return klua.exec("systemctl --user " .. action .. " " .. shq(name)), name
     end
-    local name = unit_name(label, def.name)
-    if action == "enable" or action == "start" or action == "restart" then
-        local path, err = write_systemd_unit(label, definition, def.store_dir)
-        if not path then
-            return 1, err
-        end
-        klua.exec("systemctl --user daemon-reload")
-    end
-    if action == "enable" then
-        return klua.exec("systemctl --user enable " .. shq(name)), name
-    elseif action == "disable" then
-        return klua.exec("systemctl --user disable " .. shq(name)), name
-    elseif action == "restart" then
-        return klua.exec("systemctl --user restart " .. shq(name)), name
-    end
-    return klua.exec("systemctl --user " .. action .. " " .. shq(name)), name
-end
 
-function klua.commands.services(args)
-    local action = args[1]
-    local valid_actions = { start = true, stop = true, restart = true, list = true,
-        enable = true, disable = true }
-    if not action then
-        klua.error("usage: klua services <start|stop|restart|list|enable|disable> [package]")
-        return 1
-    end
-    if not valid_actions[action] then
-        if not valid_text(action) and not force_enabled() then
-            guardrail_skip(action)
-            return 0
+    function klua.commands.services(args)
+        local action = args[1]
+        local valid_actions = {
+            start = true,
+            stop = true,
+            restart = true,
+            list = true,
+            enable = true,
+            disable = true
+        }
+        if not action then
+            klua.error("usage: klua services <start|stop|restart|list|enable|disable> [package]")
+            return 1
         end
-        klua.error("usage: klua services <start|stop|restart|list|enable|disable> [package]")
-        return 1
-    end
-    local package_filter
-    if args[2] then
-        if not check_target(args[2]) then
-            return 0
-        end
-        if not string.match(args[2], "^[%w][%w+_-]*:") then
-            local alias, err = resolve_versioned_alias(args[2])
-            if not alias then
-                klua.error(err or ("could not resolve '" .. args[2] .. "'"))
-                return 1
+        if not valid_actions[action] then
+            if not valid_text(action) and not force_enabled() then
+                guardrail_skip(action)
+                return 0
             end
-            package_filter = alias
-        else
-            package_filter = args[2]
+            klua.error("usage: klua services <start|stop|restart|list|enable|disable> [package]")
+            return 1
         end
-    end
-    local definitions = service_definitions(package_filter)
-    if #definitions == 0 then
-        klua.info("no services declared")
-        return 0
-    end
-    if action == "list" then
+        local package_filter
+        if args[2] then
+            if not check_target(args[2]) then
+                return 0
+            end
+            if not string.match(args[2], "^[%w][%w+_-]*:") then
+                local alias, err = resolve_versioned_alias(args[2])
+                if not alias then
+                    klua.error(err or ("could not resolve '" .. args[2] .. "'"))
+                    return 1
+                end
+                package_filter = alias
+            else
+                package_filter = args[2]
+            end
+        end
+        local definitions = service_definitions(package_filter)
+        if #definitions == 0 then
+            klua.info("no services declared")
+            return 0
+        end
+        if action == "list" then
+            for _, def in ipairs(definitions) do
+                local platform = klua.platform()
+                local name = platform.os == "macos"
+                    and ("klua-" .. service_scope(def.target) .. "-" .. service_scope(def.name))
+                    or unit_name(def.target, def.name)
+                klua.info(def.target .. " " .. def.name .. " (" .. name .. ")")
+            end
+            return 0
+        end
+
+        local flags = klua.cli_flags or {}
+        snapshot_state("services " .. action .. (package_filter and (" " .. package_filter) or ""))
+        local status = 0
         for _, def in ipairs(definitions) do
-            local platform = klua.platform()
-            local name = platform.os == "macos"
-                and ("klua-" .. service_scope(def.target) .. "-" .. service_scope(def.name))
-                or unit_name(def.target, def.name)
-            klua.info(def.target .. " " .. def.name .. " (" .. name .. ")")
-        end
-        return 0
-    end
-
-    local flags = klua.cli_flags or {}
-    snapshot_state("services " .. action .. (package_filter and (" " .. package_filter) or ""))
-    local status = 0
-    for _, def in ipairs(definitions) do
-        if def.exec and not flags.yes and not flags.force then
-            if not confirm_remote_commands(action .. " service", { def.exec }) then
-                status = 1
-                goto continue_service
+            if def.exec and not flags.yes and not flags.force then
+                if not confirm_remote_commands(action .. " service", { def.exec }) then
+                    status = 1
+                    goto continue_service
+                end
             end
+            local code, unit_or_err = run_service_command(def, action)
+            if code ~= 0 then
+                klua.error("services " .. action .. " failed for " .. def.target
+                    .. ": " .. tostring(unit_or_err))
+                status = 1
+            else
+                klua.info(action .. " " .. def.target .. " " .. def.name
+                    .. " (" .. tostring(unit_or_err) .. ")")
+            end
+            ::continue_service::
         end
-        local code, unit_or_err = run_service_command(def, action)
-        if code ~= 0 then
-            klua.error("services " .. action .. " failed for " .. def.target
-                .. ": " .. tostring(unit_or_err))
-            status = 1
-        else
-            klua.info(action .. " " .. def.target .. " " .. def.name
-                .. " (" .. tostring(unit_or_err) .. ")")
-        end
-        ::continue_service::
+        return status
     end
-    return status
-end
 end -- service scope
 
 -- ---------------------------------------------------------------------------
@@ -7180,131 +7274,499 @@ end -- service scope
 -- ---------------------------------------------------------------------------
 
 do -- audit helpers and command
-local function json_quote(value)
-    local text = tostring(value or "")
-    text = string.gsub(text, "\\", "\\\\")
-    text = string.gsub(text, '"', '\\"')
-    text = string.gsub(text, "[\1-\31]", function(char)
-        return string.format("\\u%04x", string.byte(char))
-    end)
-    return '"' .. text .. '"'
-end
+    local function json_quote(value)
+        local text = tostring(value or "")
+        text = string.gsub(text, "\\", "\\\\")
+        text = string.gsub(text, '"', '\\"')
+        text = string.gsub(text, "[\1-\31]", function(char)
+            return string.format("\\u%04x", string.byte(char))
+        end)
+        return '"' .. text .. '"'
+    end
 
-local function audit_entry(target)
-    local scheme, rest = string.match(target, "^([%w][%w+_-]*):(.+)$")
-    if not scheme or scheme == "sys" or SYSTEM_SCHEMES[scheme] then
-        return nil
+    local function audit_entry(target)
+        local scheme, rest = string.match(target, "^([%w][%w+_-]*):(.+)$")
+        if not scheme or scheme == "sys" or SYSTEM_SCHEMES[scheme] then
+            return nil
+        end
+        local repo, tag = split_at_tag(rest)
+        local user, name = string.match(repo, "^([^/]+)/([^/]+)$")
+        if scheme == "url" then
+            name = basename(repo)
+            user = ""
+        end
+        if type(name) ~= "string" or name == "" then
+            return nil
+        end
+        local version = tag or current_version(target)
+        if type(version) ~= "string" or version == "" then
+            return nil
+        end
+        return {
+            target = target,
+            name = (type(user) == "string" and user ~= "") and (user .. "/" .. name) or name,
+            version = version,
+        }
     end
-    local repo, tag = split_at_tag(rest)
-    local user, name = string.match(repo, "^([^/]+)/([^/]+)$")
-    if scheme == "url" then
-        name = basename(repo)
-        user = ""
-    end
-    if type(name) ~= "string" or name == "" then
-        return nil
-    end
-    local version = tag or current_version(target)
-    if type(version) ~= "string" or version == "" then
-        return nil
-    end
-    return {
-        target = target,
-        name = (type(user) == "string" and user ~= "") and (user .. "/" .. name) or name,
-        version = version,
-    }
-end
 
-function klua.commands.audit(args)
-    local targets = {}
-    if #args > 0 then
-        for _, raw in ipairs(args) do
-            if not check_target(raw) then
-                goto continue_audit_target
-            end
-            local resolved = raw
-            if not string.match(raw, "^[%w][%w+_-]*:") then
-                local alias, err = resolve_versioned_alias(raw)
-                if not alias then
-                    klua.error(err or ("could not resolve '" .. raw .. "'"))
-                    return 1
+    function klua.commands.audit(args)
+        local targets = {}
+        if #args > 0 then
+            for _, raw in ipairs(args) do
+                if not check_target(raw) then
+                    goto continue_audit_target
                 end
-                resolved = alias
+                local resolved = raw
+                if not string.match(raw, "^[%w][%w+_-]*:") then
+                    local alias, err = resolve_versioned_alias(raw)
+                    if not alias then
+                        klua.error(err or ("could not resolve '" .. raw .. "'"))
+                        return 1
+                    end
+                    resolved = alias
+                end
+                targets[#targets + 1] = resolved
+                ::continue_audit_target::
             end
-            targets[#targets + 1] = resolved
-            ::continue_audit_target::
-        end
-    else
-        for _, package in ipairs(installed_packages()) do
-            if not package.system then
-                targets[#targets + 1] = package.target
-            end
-        end
-    end
-    if #targets == 0 then
-        klua.info("audit: no installed packages to check")
-        return 0
-    end
-    local entries = {}
-    for _, target in ipairs(targets) do
-        local entry = audit_entry(target)
-        if entry then
-            entries[#entries + 1] = entry
-        end
-    end
-    if #entries == 0 then
-        klua.info("audit: no versioned packages to check")
-        return 0
-    end
-    local queries = {}
-    for _, entry in ipairs(entries) do
-        -- OSV has no generic "GitHub" ecosystem. Querying by package name and
-        -- version without an ecosystem is valid and matches advisory data
-        -- across ecosystems; the previous hard-coded value caused HTTP 400.
-        queries[#queries + 1] = '{"package":{"name":' .. json_quote(entry.name)
-            .. '},"version":' .. json_quote(entry.version) .. "}"
-    end
-    local payload = '{"queries":[' .. table.concat(queries, ",") .. "]}"
-    local endpoint = strip_trailing_slash(klua.osv_api) .. "/querybatch"
-    local body, status, err = klua.http_post(endpoint, payload, "application/json")
-    if err then
-        klua.error("audit: request failed: " .. tostring(err))
-        return 1
-    end
-    if status ~= 200 then
-        local detail = tostring(body or "")
-        detail = string.gsub(detail, "%s+", " ")
-        if #detail > 500 then
-            detail = string.sub(detail, 1, 500) .. "..."
-        end
-        if detail == "" then
-            detail = "(empty response body)"
-        end
-        klua.error("audit: OSV returned HTTP " .. tostring(status) .. ": " .. detail)
-        return 1
-    end
-    local doc, parse_err = klua.json_parse(body)
-    local responses = type(doc) == "table" and (doc.results or doc.responses) or nil
-    if type(responses) ~= "table" then
-        klua.error("audit: could not parse OSV response: " .. tostring(parse_err))
-        return 1
-    end
-    local total = 0
-    for index, entry in ipairs(entries) do
-        local response = responses[index] or {}
-        local vulns = type(response.vulns) == "table" and response.vulns or {}
-        if #vulns == 0 then
-            klua.info(entry.target .. ": no known vulnerabilities")
         else
-            total = total + #vulns
-            for _, vuln in ipairs(vulns) do
-                klua.info(entry.target .. ": " .. tostring(vuln.id or "unknown")
-                    .. " " .. tostring(vuln.summary or ""))
+            for _, package in ipairs(installed_packages()) do
+                if not package.system then
+                    targets[#targets + 1] = package.target
+                end
+            end
+        end
+        if #targets == 0 then
+            klua.info("audit: no installed packages to check")
+            return 0
+        end
+        local entries = {}
+        for _, target in ipairs(targets) do
+            local entry = audit_entry(target)
+            if entry then
+                entries[#entries + 1] = entry
+            end
+        end
+        if #entries == 0 then
+            klua.info("audit: no versioned packages to check")
+            return 0
+        end
+        local queries = {}
+        for _, entry in ipairs(entries) do
+            -- OSV has no generic "GitHub" ecosystem. Querying by package name and
+            -- version without an ecosystem is valid and matches advisory data
+            -- across ecosystems; the previous hard-coded value caused HTTP 400.
+            queries[#queries + 1] = '{"package":{"name":' .. json_quote(entry.name)
+                .. '},"version":' .. json_quote(entry.version) .. "}"
+        end
+        local payload = '{"queries":[' .. table.concat(queries, ",") .. "]}"
+        local endpoint = strip_trailing_slash(klua.osv_api) .. "/querybatch"
+        local body, status, err = klua.http_post(endpoint, payload, "application/json")
+        if err then
+            klua.error("audit: request failed: " .. tostring(err))
+            return 1
+        end
+        if status ~= 200 then
+            local detail = tostring(body or "")
+            detail = string.gsub(detail, "%s+", " ")
+            if #detail > 500 then
+                detail = string.sub(detail, 1, 500) .. "..."
+            end
+            if detail == "" then
+                detail = "(empty response body)"
+            end
+            klua.error("audit: OSV returned HTTP " .. tostring(status) .. ": " .. detail)
+            return 1
+        end
+        local doc, parse_err = klua.json_parse(body)
+        local responses = type(doc) == "table" and (doc.results or doc.responses) or nil
+        if type(responses) ~= "table" then
+            klua.error("audit: could not parse OSV response: " .. tostring(parse_err))
+            return 1
+        end
+        local total = 0
+        for index, entry in ipairs(entries) do
+            local response = responses[index] or {}
+            local vulns = type(response.vulns) == "table" and response.vulns or {}
+            if #vulns == 0 then
+                klua.info(entry.target .. ": no known vulnerabilities")
+            else
+                total = total + #vulns
+                for _, vuln in ipairs(vulns) do
+                    klua.info(entry.target .. ": " .. tostring(vuln.id or "unknown")
+                        .. " " .. tostring(vuln.summary or ""))
+                end
+            end
+        end
+        klua.info("audit: " .. total .. " vulnerability record(s) across "
+            .. #entries .. " package(s)")
+        return 0
+    end
+end -- audit scope
+
+-- ---------------------------------------------------------------------------
+-- Plugins (~/.config/klua/plugins/conf.yaml + <name>/app.lua)
+-- Registry shard path: /p1/<first_char>.yaml (mirrors /v1/<first_char>.yaml)
+-- ---------------------------------------------------------------------------
+
+local function plugins_dir()
+    return klua.paths.config .. "/plugins"
+end
+
+local function plugins_conf_path()
+    return plugins_dir() .. "/conf.yaml"
+end
+
+local function load_plugins_conf()
+    local path = plugins_conf_path()
+    if not klua.file_exists(path) then
+        return {}
+    end
+    local body = klua.read_file(path)
+    if not body or body == "" then
+        return {}
+    end
+    local doc, err = klua.yaml_parse(body)
+    if err or type(doc) ~= "table" or type(doc.plugins) ~= "table" then
+        klua.warn("plugins: invalid conf.yaml: " .. tostring(err or "expected 'plugins:' map"))
+        return {}
+    end
+    return doc.plugins
+end
+
+local function save_plugins_conf(plugins)
+    local dir = plugins_dir()
+    klua.mkdir(dir)
+    local names = {}
+    for name in pairs(plugins) do
+        names[#names + 1] = name
+    end
+    table.sort(names)
+
+    local lines = { "# Managed by klua plugin; do not edit by hand.", "plugins:" }
+    for _, name in ipairs(names) do
+        local cfg = plugins[name]
+        lines[#lines + 1] = "  " .. yaml_quote(name) .. ":"
+        lines[#lines + 1] = "    enabled: " .. ((cfg.enabled ~= false) and "true" or "false")
+        if cfg.source and cfg.source ~= "" then
+            lines[#lines + 1] = "    source: " .. yaml_quote(tostring(cfg.source))
+        end
+        if cfg.sha256 and cfg.sha256 ~= "" then
+            lines[#lines + 1] = "    sha256: " .. yaml_quote(string.lower(tostring(cfg.sha256)))
+        end
+        if cfg.id and cfg.id ~= "" then
+            lines[#lines + 1] = "    id: " .. yaml_quote(tostring(cfg.id))
+        end
+    end
+    local ok, err = klua.write_file(plugins_conf_path(), table.concat(lines, "\n") .. "\n")
+    if not ok then
+        klua.error("plugins: could not write conf.yaml: " .. tostring(err))
+        return false
+    end
+
+    return true
+end
+
+-- Resolve plugin alias from /p1/<first_char>.yaml
+local function resolve_plugin_alias(target)
+    local registries = all_registries()
+    if #registries == 0 then
+        return nil, "no registries configured for plugin alias '" .. target .. "'"
+    end
+    local shard = shard_char(target)
+    for _, base in ipairs(registries) do
+        local url = strip_trailing_slash(base) .. "/p1/" .. shard .. ".yaml"
+        local body = fetch_shard(url)
+        if body then
+            local doc = klua.yaml_parse(body)
+            if type(doc) == "table" then
+                local entries = (type(doc.plugins) == "table") and doc.plugins or doc
+                local resolved = entries[target]
+                if type(resolved) == "string" and resolved ~= "" then
+                    return resolved
+                end
             end
         end
     end
-    klua.info("audit: " .. total .. " vulnerability record(s) across "
-        .. #entries .. " package(s)")
-    return 0
+    return nil, "plugin alias '" .. target .. "' not found in any configured registry (/p1/)"
 end
-end -- audit scope
+
+-- load
+klua.loaded_plugins = klua.loaded_plugins or {}
+
+local function load_plugins()
+    local dir = plugins_dir()
+    if not klua.is_dir(dir) or not klua.file_exists(plugins_conf_path()) then
+        return
+    end
+    local plugins = load_plugins_conf()
+    local flags = klua.cli_flags or {}
+
+    local names = {}
+    for name in pairs(plugins) do
+        if type(name) == "string" then
+            names[#names + 1] = name
+        end
+    end
+    table.sort(names)
+
+    for _, name in ipairs(names) do
+        local cfg = plugins[name]
+        local entry = {
+            name = name,
+            enabled = (type(cfg) == "table" and cfg.enabled ~= false),
+            status = "skipped",
+        }
+        if type(cfg) == "table" and cfg.enabled ~= false then
+            local app_path = dir .. "/" .. name .. "/app.lua"
+            if not klua.file_exists(app_path) then
+                entry.status = "missing"
+                klua.warn("plugins: missing entry point " .. app_path)
+            else
+                local ok_hash = true
+                if type(cfg.sha256) == "string" and cfg.sha256 ~= "" then
+                    local actual, hash_err = klua.sha256(app_path)
+                    if not actual or hash_err then
+                        entry.status = "hash-error"
+                        klua.warn("plugins: could not hash '" .. name .. "': " .. tostring(hash_err))
+                        ok_hash = false
+                    elseif string.lower(actual) ~= string.lower(cfg.sha256) then
+                        if flags.force then
+                            klua.warn("plugins: sha256 mismatch for '" .. name .. "' (overridden by --force)")
+                        else
+                            entry.status = "mismatch"
+                            klua.warn("plugins: skipping '" ..
+                                name .. "' due to sha256 mismatch (use --force to override)")
+                            ok_hash = false
+                        end
+                    end
+                end
+
+                if ok_hash then
+                    local chunk, load_err = loadfile(app_path)
+                    if not chunk then
+                        entry.status = "load-error"
+                        klua.warn("plugins: failed to load '" .. name .. "': " .. tostring(load_err))
+                    else
+                        local ok, mod = pcall(chunk)
+                        if not ok then
+                            entry.status = "runtime-error"
+                            klua.warn("plugins: runtime error in '" .. name .. "': " .. tostring(mod))
+                        else
+                            if type(mod) == "table" then
+                                entry.version = mod.version
+                                if type(mod.setup) == "function" then
+                                    local setup_ok, setup_err = pcall(mod.setup, cfg.opts or {})
+                                    if not setup_ok then
+                                        entry.status = "setup-error"
+                                        klua.warn("plugins: setup() failed in '" .. name .. "': " .. tostring(setup_err))
+                                    else
+                                        entry.status = "loaded"
+                                    end
+                                else
+                                    entry.status = "loaded"
+                                end
+                            else
+                                entry.status = "loaded"
+                            end
+                        end
+                    end
+                end
+            end
+        else
+            entry.status = "disabled"
+        end
+        klua.loaded_plugins[name] = entry
+    end
+end
+
+function klua.commands.plugin(args)
+    local action = args[1]
+    local flags = klua.cli_flags or {}
+
+    if action == "list" or action == "ls" then
+        local plugins = load_plugins_conf()
+        local names = {}
+        for name in pairs(plugins) do
+            names[#names + 1] = name
+        end
+        table.sort(names)
+        if #names == 0 then
+            klua.info("no plugins installed")
+            return 0
+        end
+        for _, name in ipairs(names) do
+            local cfg = plugins[name]
+            local state = (cfg.enabled ~= false) and "enabled" or "disabled"
+            local hash = (type(cfg.sha256) == "string" and #cfg.sha256 >= 8)
+                and string.sub(cfg.sha256, 1, 8) or "unhashed"
+            local id_str = (type(cfg.id) == "string" and cfg.id ~= "")
+                and ("  id:" .. string.sub(cfg.id, 1, 8)) or ""
+            klua.info(name .. "  [" .. state .. "]  sha256:" .. hash .. id_str)
+        end
+        return 0
+    elseif action == "check" then
+        local plugins = load_plugins_conf()
+        local filter = args[2]
+        local status = 0
+        for name, cfg in pairs(plugins) do
+            if not filter or name == filter then
+                local app_path = plugins_dir() .. "/" .. name .. "/app.lua"
+                if not klua.file_exists(app_path) then
+                    klua.error("plugin check: " .. name .. " MISSING (" .. app_path .. ")")
+                    status = 1
+                elseif type(cfg.sha256) == "string" and cfg.sha256 ~= "" then
+                    local actual, err = klua.sha256(app_path)
+                    if not actual or err then
+                        klua.error("plugin check: " .. name .. " HASH ERROR")
+                        status = 1
+                    elseif string.lower(actual) ~= string.lower(cfg.sha256) then
+                        klua.error("plugin check: " .. name .. " MISMATCH (expected "
+                            .. string.sub(cfg.sha256, 1, 8) .. ", got " .. string.sub(actual, 1, 8) .. ")")
+                        status = 1
+                    else
+                        klua.info("plugin check: " .. name .. " OK (" .. string.sub(actual, 1, 8) .. ")")
+                    end
+                else
+                    klua.warn("plugin check: " .. name .. " UNHASHED")
+                end
+            end
+        end
+        return status
+    elseif action == "rm" or action == "remove" then
+        local name = args[2]
+        if not name or name == "" then
+            klua.error("usage: klua plugin rm <name>")
+            return 1
+        end
+        local plugins = load_plugins_conf()
+        local dir = plugins_dir() .. "/" .. name
+        if not plugins[name] and not klua.is_dir(dir) then
+            klua.error("plugin not installed: " .. name)
+            return 1
+        end
+        if klua.is_dir(dir) then
+            klua.remove(dir)
+        end
+        plugins[name] = nil
+        if not save_plugins_conf(plugins) then
+            return 1
+        end
+        klua.info("removed plugin " .. name)
+        return 0
+    elseif action == "runtime" then
+        local names = {}
+        for name in pairs(klua.loaded_plugins or {}) do
+            names[#names + 1] = name
+        end
+        table.sort(names)
+        if #names == 0 then
+            klua.info("runtime: no plugins loaded")
+        else
+            for _, name in ipairs(names) do
+                local info = klua.loaded_plugins[name]
+                local ver = info.version and (" v" .. tostring(info.version)) or ""
+                klua.info(name .. ver .. "  ->  " .. tostring(info.status))
+            end
+        end
+        return 0
+    elseif action == "i" or action == "import" or action == "install" then
+        local target = args[2]
+        if not target or target == "" then
+            klua.error("usage: klua plugin i <target>")
+            return 1
+        end
+        local resolved = target
+        if not string.match(target, "^[%w][%w+_-]*:") then
+            local alias_target, err = resolve_plugin_alias(target)
+            if not alias_target then
+                klua.error(err)
+                return 1
+            end
+            resolved = alias_target
+            klua.info("resolved plugin '" .. target .. "' -> " .. resolved)
+        end
+
+        local scheme, rest = string.match(resolved, "^([%w][%w+_-]*):(.+)$")
+        local name, app_url, gist_user, gist_id
+
+        if scheme == "gh" then
+            local repo, tag = split_at_tag(rest)
+            local user, repo_name = string.match(repo, "^([%w_.-]+)/([%w_.-]+)$")
+            if not user then
+                klua.error("plugin: expected gh:user/repo[@tag], got '" .. resolved .. "'")
+                return 1
+            end
+            name = repo_name
+            app_url = klua.raw_github .. "/" .. user .. "/" .. repo_name
+                .. "/" .. (tag or "HEAD") .. "/app.lua"
+        elseif scheme == "gist" then
+            local user, id = string.match(rest, "^([%w_.-]+)/([%x]+)$")
+            if not user then
+                klua.error("plugin: expected gist:user/id, got '" .. resolved .. "'")
+                return 1
+            end
+            gist_user, gist_id = user, id
+            app_url = "https://gist.githubusercontent.com/" .. user .. "/" .. id .. "/raw/app.lua"
+        else
+            klua.error("plugin: unsupported scheme '" ..
+                tostring(scheme) .. "' (use gh:user/repo or gist:user/id or /p1/ alias)")
+            return 1
+        end
+
+        local body, status, err = klua.http_get(app_url)
+        if err or status ~= 200 then
+            klua.error("plugin: could not fetch " .. app_url .. ": "
+                .. tostring(err or ("HTTP " .. tostring(status))))
+            return 1
+        end
+
+        -- gist の場合は app.lua の return テーブルから name を拾う（setup は呼ばない）
+        if scheme == "gist" then
+            if resolved ~= target then
+                name = target
+            else
+                local meta_name
+                local chunk = load(body, "@plugin_meta", "t", {})
+                if chunk then
+                    local ok, mod = pcall(chunk)
+                    if ok and type(mod) == "table" and type(mod.name) == "string" and mod.name ~= "" then
+                        meta_name = string.gsub(mod.name, "[^%w_.-]", "-")
+                    end
+                end
+                name = gist_user .. "-" .. (meta_name or string.sub(gist_id, 1, 8))
+            end
+        end
+
+        local dest_dir = plugins_dir() .. "/" .. name
+        if klua.file_exists(dest_dir .. "/app.lua") and not flags.force then
+            klua.error("plugin '" .. name .. "' already exists (use --force to overwrite)")
+            return 1
+        end
+        klua.mkdir(dest_dir)
+        local app_path = dest_dir .. "/app.lua"
+        if not klua.write_file(app_path, body) then
+            klua.error("plugin: could not write " .. app_path)
+            return 1
+        end
+        local digest = klua.sha256(app_path)
+        local plugins = load_plugins_conf()
+        plugins[name] = {
+            enabled = true,
+            source = resolved,
+            sha256 = digest,
+            id = gist_id,
+        }
+        if not save_plugins_conf(plugins) then
+            return 1
+        end
+        local id_info = gist_id and ("  id:" .. string.sub(gist_id, 1, 8)) or ""
+        klua.info("installed plugin " .. name .. " -> " .. dest_dir
+            .. " (sha256: " .. string.sub(digest or "", 1, 8) .. ")" .. id_info)
+        return 0
+    end
+
+    klua.error("usage: klua plugin <i|import|list|rm|check|runtime> [args...]")
+    return 1
+end
+
+load_plugins()
