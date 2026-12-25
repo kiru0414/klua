@@ -5,10 +5,13 @@ A package manager built with **C++20** and **Lua 5.4** (sol2) for **Linux and ma
 
 HTTP requests, archive handling, filesystem operations, and YAML/JSON parsing run in C++20, while package resolution, providers, and lifecycle hooks are scripted in Lua. Packages are extracted into a versioned store (`~/.local/share/klua/store/...`), `~/.local/bin` holds symlinks to selected executables, and `~/.config/klua/init.lua` can customize behavior on top of the embedded baseline.
 
-
 > **Demo**
 
 ![klua demo](docs/asset/demo.svg)
+> **attention**
+
+A static binary is roughly **7MB**.
+A dynamic binary is roughly **1.12MB**.
 
 ## Install
 
@@ -74,9 +77,9 @@ klua remove fd
 ## Design philosophy
 
 - **Compact single binary.** Native C++20 is limited to OS and protocol
-  primitives, so the stripped Linux x86_64 release is roughly **1.12 MB**.
+  primitives, so the stripped Linux x86_64 release is roughly **1.12 MB**(dynamic).
   Resolution, shell integration, bundle verification and OSV payloads run
-  from embedded Lua.
+  from embedded Lua.The static binary is roughly 7MB.
 - **Isolated store.** Every version is extracted intact under
   `~/.local/share/klua/store/<provider>/<user>/<repo>/<version>/`;
   `~/.local/bin` holds only symlinks to the chosen binaries.
